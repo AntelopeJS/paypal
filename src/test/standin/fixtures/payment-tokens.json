@@ -1,0 +1,80 @@
+{
+  "customer": {
+    "id": "customer_4029352051"
+  },
+  "payment_tokens": [
+    {
+      "id": "jwgvx42",
+      "customer": {
+        "id": "customer_4029352051"
+      },
+      "payment_source": {
+        "paypal": {
+          "description": "Description for PayPal to be shown to PayPal payer",
+          "shipping": {
+            "name": {
+              "full_name": "Firstname Lastname"
+            },
+            "address": {
+              "address_line_1": "2211 N First Street",
+              "address_line_2": "Building 17",
+              "admin_area_2": "San Jose",
+              "admin_area_1": "CA",
+              "postal_code": "95131",
+              "country_code": "US"
+            }
+          },
+          "usage_type": "MERCHANT",
+          "customer_type": "CONSUMER",
+          "name": {
+            "given_name": "Firstname",
+            "surname": "Lastname",
+            "full_name": "Firstname Lastname"
+          },
+          "email_address": "email@example.com",
+          "payer_id": "AJM9JTWQJCFTA",
+          "phone": {
+            "phone_number": {
+              "country_code": "US",
+              "national_number": "408-208-9263"
+            }
+          }
+        }
+      },
+      "links": [
+        {
+          "rel": "self",
+          "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens/jwgvx42",
+          "method": "GET",
+          "encType": "application/json"
+        },
+        {
+          "rel": "delete",
+          "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens/jwgvx42",
+          "method": "DELETE",
+          "encType": "application/json"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "rel": "self",
+      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
+      "method": "GET",
+      "encType": "application/json"
+    },
+    {
+      "rel": "first",
+      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
+      "method": "GET",
+      "encType": "application/json"
+    },
+    {
+      "rel": "last",
+      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
+      "method": "GET",
+      "encType": "application/json"
+    }
+  ]
+}

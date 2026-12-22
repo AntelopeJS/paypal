@@ -1,0 +1,43 @@
+{
+  "id": "4G4976650J0948357",
+  "customer": {
+    "id": "customer_4029352051"
+  },
+  "status": "PAYER_ACTION_REQUIRED",
+  "payment_source": {
+    "paypal": {
+      "description": "Description for PayPal to be shown to PayPal payer",
+      "usage_pattern": "IMMEDIATE",
+      "shipping": {
+        "name": {
+          "full_name": "Firstname Lastname"
+        },
+        "address": {
+          "address_line_1": "2211 N First Street",
+          "address_line_2": "Building 17",
+          "admin_area_2": "San Jose",
+          "admin_area_1": "CA",
+          "postal_code": "95131",
+          "country_code": "US"
+        }
+      },
+      "permit_multiple_payment_tokens": false,
+      "usage_type": "MERCHANT",
+      "customer_type": "CONSUMER"
+    }
+  },
+  "links": [
+    {
+      "href": "https://api-m.sandbox.paypal.com/v3/vault/setup-tokens/4G4976650J0948357",
+      "rel": "self",
+      "method": "GET",
+      "encType": "application/json"
+    },
+    {
+      "href": "https://sandbox.paypal.com/agreements/approve?approval_session_id=4G4976650J0948357",
+      "rel": "approve",
+      "method": "GET",
+      "encType": "application/json"
+    }
+  ]
+}
