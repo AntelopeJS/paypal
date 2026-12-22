@@ -37,10 +37,19 @@ export interface RecordedCall extends SimRequest {
   isReplay: boolean;
 }
 
-export type Fault =
+/**
+ * `drop` breaks the connection before the call is read, and `lose` once it has
+ * been carried out. `stall` sends the headers and a body that never ends.
+ */
+type FaultKind =
   | { kind: "drop" }
+  | { kind: "lose" }
   | { kind: "slow"; ms: number }
+  | { kind: "stall" }
   | { kind: "status"; status: number; body?: JsonValue };
+
+/** What goes wrong with the next call, or with the next one whose path matches `on`. */
+export type Fault = FaultKind & { on?: RegExp };
 
 export interface SimCredentials {
   clientId: string;
@@ -141,11 +150,16 @@ export class SimServer {
     this.accessToken = "";
   }
 
+  private nextFault(url: string): Fault | undefined {
+    const index = this.faults.findIndex(({ on }) => !on || on.test(url));
+    return index === -1 ? undefined : this.faults.splice(index, 1)[0];
+  }
+
   private async dispatch(
     request: IncomingMessage,
     response: ServerResponse,
   ): Promise<void> {
-    const fault = this.faults.shift();
+    const fault = this.nextFault(request.url ?? "/");
     if (fault?.kind === "drop") {
       request.socket.destroy();
       return;
@@ -157,12 +171,20 @@ export class SimServer {
       fault?.kind === "status"
         ? { status: fault.status, body: () => fault.body ?? {} }
         : this.answer(request, text);
+    if (fault?.kind === "lose") {
+      request.socket.destroy();
+      return;
+    }
     response.statusCode = reply.status;
     if (!reply.body) {
       response.end();
       return;
     }
     response.setHeader("Content-Type", "application/json");
+    if (fault?.kind === "stall") {
+      response.write("{");
+      return;
+    }
     response.end(JSON.stringify(reply.body()));
   }
 
