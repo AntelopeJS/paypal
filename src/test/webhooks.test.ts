@@ -273,7 +273,7 @@ describe("[paypal] normalising an event", () => {
     const [captured] = standIn.eventsOf(id);
     const capture = TextAt(captured, "resource", "id") ?? "";
     const event = await VerifyWebhook(
-      standIn.sign(dispute(capture), TEST_WEBHOOK_ID),
+      standIn.publish(dispute(capture), TEST_WEBHOOK_ID),
     );
     assert.equal(event?.type, "dispute.opened");
     assert.deepEqual(event.dispute, {
@@ -286,7 +286,7 @@ describe("[paypal] normalising an event", () => {
   });
 
   it("ignores a dispute about a transaction of another integration", async () => {
-    const delivery = standIn.sign(
+    const delivery = standIn.publish(
       dispute("0AB12345CD678901E"),
       TEST_WEBHOOK_ID,
     );
@@ -297,7 +297,9 @@ describe("[paypal] normalising an event", () => {
     for (const event_type of ["VAULT.PAYMENT-TOKEN.CREATED", "constructor"]) {
       const event = { id: "WH-2", event_type, resource: {} };
       const delivery = standIn.sign(event, TEST_WEBHOOK_ID);
+      const before = standIn.calls.length;
       assert.equal(await VerifyWebhook(delivery), undefined);
+      assert.equal(standIn.calls.length, before);
     }
   });
 });
