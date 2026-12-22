@@ -19,6 +19,7 @@ import {
 } from "./support";
 
 const APPROVED = "CHECKOUT.ORDER.APPROVED";
+const REVERSED = "CHECKOUT.PAYMENT-APPROVAL.REVERSED";
 const HOUR_MS = 60 * 60 * 1000;
 
 function completionsOf(standIn: StandIn, order: string): number {
@@ -160,6 +161,29 @@ describe("[paypal] an approved order that is not paid", () => {
 
     standIn.approve(id);
     assert.equal((await GetCheckoutSession(id)).status, "succeeded");
+  });
+
+  it("reports an approval that came too late to complete as payment.canceled", async () => {
+    const { id } = await OpenSession({ authorizeOnly: true });
+    standIn.approve(id);
+    standIn.expire(id);
+    const delivery = standIn.deliver(id, APPROVED, TEST_WEBHOOK_ID);
+    const event = await VerifyWebhook(delivery);
+    assert.equal(event?.type, "payment.canceled");
+    assert.equal((await GetCheckoutSession(id)).status, "canceled");
+    await assertRefused(CapturePayment(id, key()), "InvalidPaymentStateError");
+  });
+
+  it("reports an approval PayPal gave up on as payment.canceled", async () => {
+    const { id } = await OpenSession();
+    standIn.approve(id);
+    standIn.reverse(id);
+    const event = await VerifyWebhook(
+      standIn.deliver(id, REVERSED, TEST_WEBHOOK_ID),
+    );
+    assert.equal(event?.type, "payment.canceled");
+    assert.deepEqual(event.payment, await GetPayment(id));
+    assert.equal(event.payment?.status, "canceled");
   });
 
   it("never captures a payment canceled before the payer approved it", async () => {

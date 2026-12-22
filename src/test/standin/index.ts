@@ -5,8 +5,10 @@ import {
   ApproveOrder,
   CompleteOrder,
   CreateOrder,
+  FindOrder,
   GetOrder,
   PatchOrder,
+  ReverseApproval,
 } from "./orders";
 import {
   CaptureAuthorization,
@@ -165,8 +167,8 @@ export class StandIn {
     this.server.clearFaults();
   }
 
-  revokeToken(): void {
-    this.server.revokeToken();
+  revokeTokens(): void {
+    this.server.revokeTokens();
   }
 
   /** A PayPal account a customer has already saved. */
@@ -182,6 +184,16 @@ export class StandIn {
   /** The payer approving a payment on PayPal's page and closing the tab. */
   approve(order: string, refusal?: string): void {
     ApproveOrder(this.state, order, refusal);
+  }
+
+  /** The time PayPal gives to complete an order running out. */
+  expire(order: string): void {
+    FindOrder(this.state, order).isExpired = true;
+  }
+
+  /** PayPal giving up on an approved order nobody captured. */
+  reverse(order: string): void {
+    ReverseApproval(this.state, order);
   }
 
   /** Makes the next capture end other than `COMPLETED`. */

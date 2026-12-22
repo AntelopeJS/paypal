@@ -1,6 +1,6 @@
 import { type JsonObject, At, TextAt } from "./json";
 import { ParseMoney } from "./money";
-import { Documented, NotFound, Unprocessable } from "./problems";
+import { Documented, Invalid, NotFound, Unprocessable } from "./problems";
 import type { Reply, SimRequest } from "./server";
 import {
   NewPaymentId,
@@ -23,7 +23,6 @@ import voidCapturedFixture from "./fixtures/void-422-captured.json";
 
 const CREATED = 201;
 const OK = 200;
-const NO_CONTENT = 204;
 const REFUND_CUSTOM_ID_LIMIT = 127;
 
 const CAPTURE_EVENTS = new Map<string, JsonObject>([
@@ -136,7 +135,7 @@ export function VoidAuthorization(state: SimState, id: string): Reply {
   authorization.status = "VOIDED";
   const view = AuthorizationView(state, order, authorization);
   announce(state, order, voidedFixture, view);
-  return { status: NO_CONTENT };
+  return { status: OK, body: () => view };
 }
 
 export function GetCapture(state: SimState, id: string): Reply {
@@ -173,7 +172,7 @@ export function RefundCapture(
   if (left === 0) throw Unprocessable("CAPTURE_FULLY_REFUNDED");
   const customId = TextAt(body, "custom_id");
   if ((customId?.length ?? 0) > REFUND_CUSTOM_ID_LIMIT) {
-    throw Unprocessable("INVALID_STRING_LENGTH");
+    throw Invalid("INVALID_STRING_LENGTH");
   }
   const asked = At(body, "amount");
   const amount = asked ? ParseMoney(asked) : { ...capture.amount, units: left };

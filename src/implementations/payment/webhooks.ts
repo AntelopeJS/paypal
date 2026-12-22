@@ -48,6 +48,9 @@ const EVENT_BY_STATUS = {
   succeeded: "payment.succeeded",
 } satisfies Record<PaymentStatus, PaymentEventType>;
 
+/** The statuses of a payment that has neither gone through nor been refused. */
+const OPEN = new Set<PaymentStatus>(["canceled", "pending", "requires_action"]);
+
 const EVENT_BY_REFUND_STATUS: Partial<Record<RefundStatus, PaymentEventType>> =
   {
     failed: "refund.failed",
@@ -71,8 +74,8 @@ async function readPayment(client: PayPalClient, order: string) {
 /**
  * The payer approved an order. PayPal does not capture a wallet payment by
  * itself, so this is where a payer who never comes back is not lost: the order
- * is completed here. What follows has its own delivery, so only a refusal,
- * which PayPal sends no event for, is reported from this one.
+ * is completed here. What follows has its own delivery, so only an end without
+ * a payment, which PayPal sends no event for, is reported from this one.
  */
 const approvedEvent: EventReader = async (client, event) => {
   const { id } = event.resource;
@@ -82,8 +85,23 @@ const approvedEvent: EventReader = async (client, event) => {
     ? await CompleteOrder(client, order)
     : order;
   const payment = ToPayment(completed);
-  const isRefused = payment.status === "failed";
-  return isRefused ? { type: "payment.failed", payment } : undefined;
+  if (payment.status === "failed") return { type: "payment.failed", payment };
+  const hasExpired = payment.status === "canceled" && completed !== order;
+  return hasExpired ? { type: "payment.canceled", payment } : undefined;
+};
+
+/**
+ * PayPal canceled an approved order nobody completed in time. Its delivery says
+ * so whatever status PayPal gives the order, which it does not document. A
+ * payment that did go through, or was refused, keeps the outcome it had.
+ */
+const reversedEvent: EventReader = async (client, event) => {
+  const { order_id } = event.resource;
+  if (!order_id) throw new PaymentError("The delivery names no order");
+  const { redirectUrl: _, ...payment } = await readPayment(client, order_id);
+  return OPEN.has(payment.status)
+    ? { type: "payment.canceled", payment: { ...payment, status: "canceled" } }
+    : undefined;
 };
 
 /** Reports the payment a capture or an authorization was made on, as PayPal holds it now. */
@@ -143,6 +161,7 @@ const disputeEvent: EventReader = async (client, event) => {
 
 const READERS = {
   "CHECKOUT.ORDER.APPROVED": approvedEvent,
+  "CHECKOUT.PAYMENT-APPROVAL.REVERSED": reversedEvent,
   "CUSTOMER.DISPUTE.CREATED": disputeEvent,
   "PAYMENT.AUTHORIZATION.CREATED": paymentEvent(() => "payment.authorized"),
   "PAYMENT.AUTHORIZATION.VOIDED": voidedEvent,

@@ -21,6 +21,8 @@ import type {
 } from "./resources";
 
 const CAPTURED = new Set(["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]);
+/** The status of an order PayPal has closed without a payment. */
+export const VOIDED = "VOIDED";
 const APPROVAL_LINKS = new Set(["approve", "payer-action"]);
 
 const STATUS_BY_AUTHORIZATION = {
@@ -37,7 +39,6 @@ const STATUS_BY_ORDER = {
   APPROVED: "pending",
   CREATED: "requires_action",
   PAYER_ACTION_REQUIRED: "requires_action",
-  VOIDED: "canceled",
 } satisfies Record<string, PaymentStatus>;
 
 /**
@@ -108,7 +109,7 @@ export function ToPaymentStatus(order: PayPalOrder): PaymentStatus {
   }
   const record = RecordOfOrder(order);
   if (captures.length > 0 || record?.refusal) return "failed";
-  if (record?.canceled) return "canceled";
+  if (record?.canceled || order.status === VOIDED) return "canceled";
   if (record?.offSession) return "pending";
   return LookUp(STATUS_BY_ORDER, order.status) ?? "pending";
 }

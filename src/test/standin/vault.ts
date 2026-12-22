@@ -1,10 +1,9 @@
 import { type JsonObject, TextAt } from "./json";
-import { NotFound, Unprocessable } from "./problems";
+import { Invalid, NotFound } from "./problems";
 import type { Reply, SimRequest } from "./server";
 import {
   NewCustomerId,
   NewTokenId,
-  SimError,
   type SimState,
   type SimToken,
 } from "./state";
@@ -13,7 +12,6 @@ import setupFixture from "./fixtures/setup-token.json";
 
 const CREATED = 201;
 const OK = 200;
-const BAD_REQUEST = 400;
 const NO_CONTENT = 204;
 const MAX_PAGE_SIZE = 5;
 const MAX_PAGE = 10;
@@ -23,7 +21,7 @@ const CUSTOMER_ID = /^[0-9a-zA-Z_-]{7,36}$/;
 export function CreateSetupToken(_state: SimState, request: SimRequest): Reply {
   const context = ["payment_source", "paypal", "experience_context"];
   if (!TextAt(request.body, ...context, "return_url")) {
-    throw Unprocessable("MISSING_REQUIRED_PARAMETER");
+    throw Invalid("MISSING_REQUIRED_PARAMETER");
   }
   const token: JsonObject = {
     ...structuredClone(setupFixture),
@@ -40,7 +38,7 @@ export function ListTokens(state: SimState, { query }: SimRequest): Reply {
   const page = Number(query.get("page") ?? 1);
   const isValid =
     CUSTOMER_ID.test(customer) && size <= MAX_PAGE_SIZE && page <= MAX_PAGE;
-  if (!isValid) throw new SimError(BAD_REQUEST, { name: "INVALID_REQUEST" });
+  if (!isValid) throw Invalid("INVALID_PARAMETER_VALUE");
   const all = [...state.tokens.values()].filter(
     (token) => token.customer === customer,
   );

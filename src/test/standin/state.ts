@@ -48,6 +48,8 @@ export interface SimOrder {
   authorization?: SimPayment;
   captures: SimPayment[];
   refunds: SimRefund[];
+  /** Past the time PayPal gives to complete it. */
+  isExpired?: boolean;
   /** What the payer's approval leads to when the order is completed. */
   refusal?: string;
 }

@@ -102,7 +102,7 @@ describe("[paypal] connections to PayPal", function () {
   it("asks for one access token when many calls find theirs revoked", async () => {
     const payment = await Charge(method);
     const before = standIn.callsTo("POST", TOKENS).length;
-    standIn.revokeToken();
+    standIn.revokeTokens();
     const reads = Array.from({ length: 10 }, () => GetPayment(payment.id));
     for (const read of await Promise.all(reads)) {
       assert.deepEqual(read, payment);

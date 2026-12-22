@@ -13,6 +13,7 @@ import {
   RecordOfOrder,
   ToPaymentStatus,
   UnitOf,
+  VOIDED,
   WriteReference,
 } from "./mapping";
 import { ToMoney } from "./money";
@@ -24,6 +25,7 @@ const AUTHORIZE = "AUTHORIZE";
 const CAPTURE = "CAPTURE";
 const APPROVED = "APPROVED";
 const PAYER_ACTION_REQUIRED = "PAYER_ACTION_REQUIRED";
+const ORDER_EXPIRED = "ORDER_EXPIRED";
 const CONFLICT = 409;
 const REFERENCE_LIMIT = 256;
 
@@ -32,6 +34,7 @@ const OVERTAKEN = new Set([
   "ACTION_DOES_NOT_MATCH_INTENT",
   "ORDER_ALREADY_AUTHORIZED",
   "ORDER_ALREADY_CAPTURED",
+  "ORDER_COMPLETED_OR_VOIDED",
 ]);
 
 export interface OrderDraft {
@@ -130,6 +133,9 @@ function afterRefusal(
   if (cause.issues.some((issue) => OVERTAKEN.has(issue))) {
     return ReadOrder(client, order.id);
   }
+  if (cause.issues.includes(ORDER_EXPIRED)) {
+    return { ...order, status: VOIDED };
+  }
   const canAct = !RecordOfOrder(order)?.offSession;
   if (canAct && cause.issues.includes(PAYER_ACTION_REQUIRED)) {
     const links = [...cause.links, ...(order.links ?? [])];
@@ -168,7 +174,8 @@ const completions = new Map<string, Promise<PayPalOrder>>();
 
 /**
  * Captures an order, or authorizes one meant for it, and returns the order as it
- * is afterwards: paid, closed on a refusal, or waiting for the payer again.
+ * is afterwards: paid, closed on a refusal, waiting for the payer again, or void
+ * because its approval came to PayPal's time limit.
  *
  * PayPal takes one capture or authorization per order, so however often this
  * runs, the payer pays once. An approval is completed without a request ID, so

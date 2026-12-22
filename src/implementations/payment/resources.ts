@@ -125,7 +125,7 @@ export interface PayPalEvent {
   event_type: string;
   create_time?: string;
   /** Checked against the shape its event type calls for before use. */
-  resource: { id?: string };
+  resource: { id?: string; order_id?: string };
 }
 
 const IsMoney = ObjectWith<PayPalMoney>({
@@ -264,5 +264,8 @@ export const IsEvent = ObjectWith<PayPalEvent>({
   id: IsText,
   event_type: IsText,
   create_time: Optional(IsText),
-  resource: ObjectWith<{ id?: string }>({ id: Optional(IsText) }),
+  resource: ObjectWith<PayPalEvent["resource"]>({
+    id: Optional(IsText),
+    order_id: Optional(IsText),
+  }),
 });

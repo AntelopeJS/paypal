@@ -1,5 +1,5 @@
 import { type JsonObject, type JsonValue, TextAt } from "./json";
-import { Unprocessable } from "./problems";
+import { Invalid, Unprocessable } from "./problems";
 import type { SimMoney } from "./state";
 
 const VALUE = /^(\d+)(?:\.(\d+))?$/;
@@ -33,7 +33,7 @@ export function ParseMoney(value: JsonValue | undefined): SimMoney {
   const currency = TextAt(value, "currency_code") ?? "";
   const [, whole = "", fraction = ""] =
     VALUE.exec(TextAt(value, "value") ?? "") ?? [];
-  if (!whole) throw Unprocessable("INVALID_PARAMETER_SYNTAX");
+  if (!whole) throw Invalid("INVALID_PARAMETER_SYNTAX");
   const isWhole = WHOLE.has(currency);
   if (!isWhole && !HUNDREDTHS.has(currency)) {
     throw Unprocessable("CURRENCY_NOT_SUPPORTED");

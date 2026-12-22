@@ -3,6 +3,7 @@ import { ParseMoney } from "./money";
 import { Authorize, Capture } from "./payments";
 import {
   Documented,
+  Invalid,
   NotFound,
   PayerActionRequired,
   Unprocessable,
@@ -16,6 +17,7 @@ import {
   type SimToken,
 } from "./state";
 import { OrderView } from "./views";
+import reversedFixture from "./fixtures/event-approval-reversed.json";
 import intentFixture from "./fixtures/order-422-intent.json";
 
 const CREATED = 201;
@@ -34,7 +36,7 @@ export function FindOrder(state: SimState, id: string): SimOrder {
 
 function limited(text: string | undefined, limit: number): string | undefined {
   if (text !== undefined && (text.length === 0 || text.length > limit)) {
-    throw Unprocessable("INVALID_STRING_LENGTH");
+    throw Invalid("INVALID_STRING_LENGTH");
   }
   return text;
 }
@@ -47,7 +49,7 @@ export function CreateOrder(state: SimState, { body }: SimRequest): Reply {
   const isSaving =
     TextAt(wallet, "attributes", "vault", "store_in_vault") === "ON_SUCCESS";
   if (wallet && !TextAt(wallet, "experience_context", "return_url")) {
-    throw Unprocessable("MISSING_REQUIRED_PARAMETER");
+    throw Invalid("MISSING_REQUIRED_PARAMETER");
   }
   const order: SimOrder = {
     id: NewPaymentId(),
@@ -89,7 +91,7 @@ export function PatchOrder(
     const value = TextAt(patch, "value") ?? "";
     const path = TextAt(patch, "path");
     if (TextAt(patch, "op") !== "replace") {
-      throw Unprocessable("INVALID_PATCH_OPERATION");
+      throw Invalid("INVALID_PATCH_OPERATION");
     }
     if (path === "/intent") order.intent = value;
     else if (path === customIdPath) {
@@ -118,6 +120,10 @@ function assertCompletable(order: SimOrder, action: string): void {
       isAuthorizing ? "ORDER_ALREADY_AUTHORIZED" : "ORDER_ALREADY_CAPTURED",
     );
   }
+  if (order.status === "VOIDED") {
+    throw Unprocessable("ORDER_COMPLETED_OR_VOIDED");
+  }
+  if (order.isExpired) throw Unprocessable("ORDER_EXPIRED");
 }
 
 function saveWallet(state: SimState, order: SimOrder): void {
@@ -175,6 +181,22 @@ export function ApproveOrder(
       event_type: ORDER_APPROVED,
       summary: "An order has been approved by buyer",
       resource: OrderView(state, order),
+    },
+  });
+}
+
+/** PayPal canceling an approved order that was not captured in time. */
+export function ReverseApproval(state: SimState, id: string): void {
+  const order = FindOrder(state, id);
+  order.status = "VOIDED";
+  state.events.push({
+    type: reversedFixture.event_type,
+    order: id,
+    body: {
+      ...structuredClone(reversedFixture),
+      id: `WH-${NewPaymentId()}`,
+      create_time: state.timestamp(),
+      resource: { ...structuredClone(reversedFixture.resource), order_id: id },
     },
   });
 }

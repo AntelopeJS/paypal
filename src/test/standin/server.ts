@@ -100,7 +100,7 @@ export class SimServer {
   latencyMs = 0;
   private readonly faults: Fault[] = [];
   private readonly kept = new Map<string, KeptReply>();
-  private accessToken = "";
+  private readonly accessTokens = new Set<string>();
   private issued = 0;
   private server: Server | undefined;
 
@@ -145,9 +145,9 @@ export class SimServer {
     this.faults.length = 0;
   }
 
-  /** Makes PayPal refuse the access token it issued last. */
-  revokeToken(): void {
-    this.accessToken = "";
+  /** Makes PayPal refuse every access token it has issued. */
+  revokeTokens(): void {
+    this.accessTokens.clear();
   }
 
   private nextFault(url: string): Fault | undefined {
@@ -196,9 +196,10 @@ export class SimServer {
       return { status: UNAUTHORIZED, body: () => body };
     }
     this.issued += 1;
-    this.accessToken = `stand-in-${this.issued}`;
+    const accessToken = `stand-in-${this.issued}`;
+    this.accessTokens.add(`Bearer ${accessToken}`);
     const body = {
-      access_token: this.accessToken,
+      access_token: accessToken,
       token_type: "Bearer",
       expires_in: TOKEN_LIFETIME_S,
     };
@@ -218,9 +219,7 @@ export class SimServer {
     if (call.path === TOKEN_PATH) {
       return this.record(call, requestId, this.issueToken(request), false);
     }
-    const isKnown =
-      this.accessToken !== "" &&
-      request.headers.authorization === `Bearer ${this.accessToken}`;
+    const isKnown = this.accessTokens.has(request.headers.authorization ?? "");
     if (!isKnown) {
       const body = { error: "invalid_token" };
       const reply = { status: UNAUTHORIZED, body: () => body };

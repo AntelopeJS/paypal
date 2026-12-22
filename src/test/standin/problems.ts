@@ -3,6 +3,7 @@ import { SimError } from "./state";
 import deniedFixture from "./fixtures/order-422-denied.json";
 import payerActionFixture from "./fixtures/order-422-payer-action.json";
 
+const INVALID = 400;
 const UNPROCESSABLE = 422;
 const NOT_FOUND = 404;
 const APPROVAL_PAGE = "https://www.sandbox.paypal.com/checkoutnow?token=";
@@ -18,6 +19,17 @@ export function Unprocessable(issue: string): SimError {
     ...body,
     details: [{ issue, description: `Stand-in: ${issue}` }],
     links: [],
+  });
+}
+
+/** A 400 with one issue, for a request that does not match PayPal's schema. */
+export function Invalid(issue: string): SimError {
+  return new SimError(INVALID, {
+    name: "INVALID_REQUEST",
+    message:
+      "Request is not well-formed, syntactically incorrect, or violates schema.",
+    debug_id: "stand-in",
+    details: [{ issue }],
   });
 }
 
