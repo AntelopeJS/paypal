@@ -32,14 +32,12 @@ export function eur(value: number): Amount {
   return { value, currency: "EUR" };
 }
 
-/** The stand-in, or a skip when the suite runs against the sandbox. */
 export function RequireStandIn(context: Mocha.Context): StandIn {
   const standIn = CurrentStandIn();
   if (!standIn) context.skip();
   return standIn;
 }
 
-/** The suite's saved method, or a skip without one. */
 export function RequireMethod(context: Mocha.Context): string {
   const method = process.env.ANTELOPE_PAYMENT_TEST_METHOD;
   if (!method) context.skip();
@@ -66,7 +64,6 @@ export function OpenSession(
   );
 }
 
-/** An off-session charge of 25.00 euros, unless `overrides` says otherwise. */
 export function Charge(
   method: string,
   overrides: Partial<PaymentRequest> = {},
@@ -99,7 +96,6 @@ export async function WaitFor<T>(
   return value;
 }
 
-/** Asserts a call fails as something to try again: neither a refusal nor a not-found. */
 export async function assertRetryable(
   call: Promise<unknown>,
   providerCode: string,
@@ -112,7 +108,6 @@ export async function assertRetryable(
   });
 }
 
-/** Asserts a call fails with the given error of the interface and PayPal's own code. */
 export async function assertRefused(
   call: Promise<unknown>,
   name: string,

@@ -6,7 +6,6 @@ export type JsonValue =
   | JsonValue[]
   | JsonObject;
 
-/** An object as it travels in JSON; a key holding `undefined` is omitted when serialized. */
 export interface JsonObject {
   [key: string]: JsonValue | undefined;
 }
@@ -21,7 +20,6 @@ export function IsJsonObject(
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The value at `path`, a list index included, or nothing when a step is missing. */
 export function At(
   value: JsonValue | undefined,
   ...path: string[]
@@ -54,7 +52,6 @@ function isJsonValue(value: unknown): value is JsonValue {
   return Object.values(value).every((item) => isJsonValue(item));
 }
 
-/** Reads a request body, taking anything but a JSON object for an empty one. */
 export function ParseObject(text: string): JsonObject {
   const value: unknown = JSON.parse(text || "{}");
   return isJsonValue(value) && IsJsonObject(value) ? value : {};

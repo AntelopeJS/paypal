@@ -28,7 +28,6 @@ const HUNDREDTHS = new Set([
   "USD",
 ]);
 
-/** Reads a `{ currency_code, value }`, refusing what the currency table rules out. */
 export function ParseMoney(value: JsonValue | undefined): SimMoney {
   const currency = TextAt(value, "currency_code") ?? "";
   const [, whole = "", fraction = ""] =

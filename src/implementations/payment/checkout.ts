@@ -17,7 +17,6 @@ const REQUIRES_ACTION = "requires_action";
 /** PayPal's default; an account manager can extend it. */
 const APPROVAL_WINDOW_MS = 6 * 60 * 60 * 1000;
 
-/** A session is its order, so it is also its payment. */
 function toSession(order: PayPalOrder): CheckoutSession {
   const session: CheckoutSession = {
     id: order.id,

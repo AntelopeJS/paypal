@@ -1,6 +1,5 @@
 import type { PaymentLocale } from "@antelopejs/interface-payment";
 
-/** What a payment that sends the payer to PayPal asks of the approval page. */
 export interface Approval {
   returnUrl: string;
   cancelUrl: string;
@@ -26,7 +25,6 @@ interface StoredCredential {
   usage: "SUBSEQUENT";
 }
 
-/** The `payment_source` of an order: a payer about to approve, or a saved method. */
 export interface PaymentSource {
   paypal: {
     experience_context?: ExperienceContext;
@@ -42,7 +40,6 @@ export interface PaymentSource {
  */
 const PAYPAL_LOCALE = /^[a-z]{2}-[A-Z]{2}$/;
 
-/** The PayPal wallet as an order's payment source, before the payer approves. */
 export function WalletApproval(approval: Approval): PaymentSource {
   const locale = approval.locale ?? "";
   return {
@@ -63,7 +60,6 @@ export function WalletApproval(approval: Approval): PaymentSource {
   };
 }
 
-/** A saved method as the payment source an order is completed with. */
 export function SavedWallet(
   method: string,
   isPayerPresent: boolean,

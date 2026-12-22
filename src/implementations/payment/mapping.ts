@@ -21,7 +21,6 @@ import type {
 } from "./resources";
 
 const CAPTURED = new Set(["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]);
-/** The status of an order PayPal has closed without a payment. */
 export const VOIDED = "VOIDED";
 const APPROVAL_LINKS = new Set(["approve", "payer-action"]);
 
@@ -34,7 +33,6 @@ const STATUS_BY_AUTHORIZATION = {
   VOIDED: "canceled",
 } satisfies Record<string, PaymentStatus>;
 
-/** The status of an order nothing has been paid on yet. */
 const STATUS_BY_ORDER = {
   APPROVED: "pending",
   CREATED: "requires_action",
@@ -42,9 +40,8 @@ const STATUS_BY_ORDER = {
 } satisfies Record<string, PaymentStatus>;
 
 /**
- * The issues with which PayPal refuses to capture or authorize an order because
- * of the payer, their funding or the risk of the payment. Any other issue is a
- * fault of the call or of the account, and is thrown.
+ * The issues with which PayPal refuses a payment for the payer, their funding
+ * or its risk. Any other issue is a fault of the call and is thrown.
  */
 const FAILURE_BY_REFUSAL = {
   AGREEMENT_ALREADY_CANCELLED: "declined",
@@ -95,9 +92,8 @@ export function ApprovalLink(links: PayPalLink[]): string | undefined {
 }
 
 /**
- * What an order says about its payment. A capture outranks the authorization it
- * was made on, which PayPal voids for the part not captured, and both outrank
- * what the order's record says of an attempt that made neither.
+ * PayPal voids the uncaptured part of an authorization, so a capture outranks
+ * it.
  */
 export function ToPaymentStatus(order: PayPalOrder): PaymentStatus {
   const { captures = [], authorizations = [] } = UnitOf(order).payments ?? {};

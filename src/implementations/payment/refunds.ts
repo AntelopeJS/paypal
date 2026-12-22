@@ -31,7 +31,6 @@ function parentOf(links: PayPalLink[] | undefined, pattern: RegExp) {
   return up && pattern.exec(up.href)?.[1];
 }
 
-/** The order a capture or an authorization was made on, when it was made on one. */
 export function OrderOf(
   payment: Pick<PayPalCapture, "links" | "supplementary_data">,
 ): string | undefined {

@@ -15,7 +15,6 @@ export interface PayPalRequest {
   method: HttpMethod;
   path: string;
   body?: unknown;
-  /** Sent as `PayPal-Request-Id`; see {@link RequestId}. */
   requestId?: string;
 }
 
@@ -108,11 +107,8 @@ function errorOf(status: number, text: string): PayPalApiError {
 }
 
 /**
- * The one place this module talks HTTP to PayPal's API.
- *
- * It never retries a call PayPal may have acted on: a caller retries with the
- * same idempotency key instead. Only a 401, which PayPal answers before acting,
- * is sent again, once, with a new access token.
+ * Never retries a call PayPal may have acted on. Only a 401, which PayPal
+ * answers before acting, is sent again, once.
  */
 export class PayPalClient {
   private token: AccessToken | undefined;
@@ -198,7 +194,6 @@ export class PayPalClient {
     return answer;
   }
 
-  /** Sends `request` and reads the answer as `T`; refuses a success that is not a `T`. */
   async send<T>(request: PayPalRequest, isAnswer: Guard<T>): Promise<T> {
     const { status, text } = await this.answer(request);
     const body = ParseAs(text, isAnswer);

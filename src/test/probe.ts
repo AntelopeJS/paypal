@@ -12,7 +12,6 @@ export interface SubscriptionsProbe {
 
 type Registry = Record<symbol, SubscriptionsProbe | undefined>;
 
-/** interface-subscriptions, called from the probe module's own context. */
 export function Subscriptions(): SubscriptionsProbe {
   const registry: Registry = globalThis;
   const probe = registry[PROBE];

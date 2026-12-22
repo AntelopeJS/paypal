@@ -11,7 +11,6 @@ import { PayPalApiError, PayPalTransportError } from "./http";
 
 const NOT_FOUND = 404;
 
-/** 422 issues meaning the payment's state or balance rules the call out. */
 const STATE_ISSUES = new Set([
   "AUTHORIZATION_ALREADY_CAPTURED",
   "AUTHORIZATION_DENIED",
@@ -29,7 +28,6 @@ const STATE_ISSUES = new Set([
 
 const METHOD_ISSUES = new Set(["INVALID_VAULT_ID", "TOKEN_ID_NOT_FOUND"]);
 
-/** What a call was made against, for the not-found error it may become. */
 export interface Subject {
   id: string;
   entity: PaymentEntity | CustomerEntity;
@@ -60,12 +58,8 @@ function fromAnswer(error: PayPalApiError, subject: Subject): PaymentError {
 }
 
 /**
- * Runs a PayPal call, translating what it raises into the interface's errors.
- *
- * Only an answer PayPal gave can become a not-found or a state error. A call
- * that got no answer, a 401, a 409, a 429 or a 5xx stays a plain
- * {@link PaymentError}: each can be retried, and reporting one as a refusal
- * would turn an outage into a permanent answer.
+ * Translates what a PayPal call raises. No answer, a 401, a 409, a 429 and a
+ * 5xx stay a plain {@link PaymentError}, which can be retried.
  */
 export async function Translating<T>(
   subject: Subject,

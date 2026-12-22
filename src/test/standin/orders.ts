@@ -41,7 +41,6 @@ function limited(text: string | undefined, limit: number): string | undefined {
   return text;
 }
 
-/** `POST /v2/checkout/orders`, for a payer to approve or for a saved method to pay. */
 export function CreateOrder(state: SimState, { body }: SimRequest): Reply {
   const unit = At(body, "purchase_units", "0");
   const wallet = At(body, "payment_source", "paypal");
@@ -75,7 +74,6 @@ export function GetOrder(state: SimState, id: string): Reply {
   return { status: OK, body: () => OrderView(state, order) };
 }
 
-/** `PATCH`, for the two attributes the module changes, on an order not completed. */
 export function PatchOrder(
   state: SimState,
   { body }: SimRequest,
@@ -101,7 +99,6 @@ export function PatchOrder(
   return { status: NO_CONTENT };
 }
 
-/** The saved method a completion names, checked against the vault. */
 function chargedToken(state: SimState, body: JsonObject): SimToken | undefined {
   const id = TextAt(body, "payment_source", "paypal", "vault_id");
   if (!id) return undefined;
@@ -132,7 +129,6 @@ function saveWallet(state: SimState, order: SimOrder): void {
   state.tokens.set(order.token.id, order.token);
 }
 
-/** `POST …/capture` and `POST …/authorize`: one of either per order. */
 export function CompleteOrder(
   state: SimState,
   { body }: SimRequest,
@@ -160,7 +156,6 @@ export function CompleteOrder(
   return { status: CREATED, body: () => OrderView(state, order) };
 }
 
-/** The payer approving the order on PayPal's page, with what completing it will lead to. */
 export function ApproveOrder(
   state: SimState,
   id: string,
@@ -185,7 +180,6 @@ export function ApproveOrder(
   });
 }
 
-/** PayPal canceling an approved order that was not captured in time. */
 export function ReverseApproval(state: SimState, id: string): void {
   const order = FindOrder(state, id);
   order.status = "VOIDED";

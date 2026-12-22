@@ -24,10 +24,8 @@ const NEVER_MS = 60_000;
  * that goes on at once finds it busy and opens a second one, then alternates.
  */
 const CONNECTIONS_PER_CALLER = 2;
-/** The timeout, and as much again for a busy machine. */
 const BOUND_MS = STAND_IN_TIMEOUT_MS * 2;
 
-/** Asserts a call gives up as unreachable, and returns how many milliseconds it took. */
 async function timeToGiveUp<T>(call: () => Promise<T>): Promise<number> {
   const start = performance.now();
   await assertRetryable(call(), "unreachable");

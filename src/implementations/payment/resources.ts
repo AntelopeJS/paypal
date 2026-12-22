@@ -7,7 +7,6 @@ import {
   Optional,
 } from "./guards";
 
-/** The parts of PayPal's resources this module reads, each with its guard. */
 export interface PayPalMoney {
   currency_code: string;
   value: string;
@@ -80,7 +79,6 @@ export interface PayPalOrder {
   links?: PayPalLink[];
 }
 
-/** Read only for which of them a token names. */
 interface PayPalVaultedWallet {
   email_address?: string;
 }
@@ -124,7 +122,6 @@ export interface PayPalEvent {
   id: string;
   event_type: string;
   create_time?: string;
-  /** Checked against the shape its event type calls for before use. */
   resource: { id?: string; order_id?: string };
 }
 

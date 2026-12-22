@@ -12,11 +12,7 @@ const NOT_FOUND = 404;
 
 const keys = new Map<string, Promise<KeyObject>>();
 
-/**
- * Accepts only the address of a certificate on a PayPal host. The URL comes from
- * the delivery itself, so without this rule a forger would name a certificate of
- * their own, or have the server call any address they like.
- */
+/** The URL comes from the unverified delivery, so a forger chooses it. */
 function assertPayPalUrl(text: string): string {
   const url = URL.canParse(text) ? new URL(text) : undefined;
   const isPayPal =
@@ -49,8 +45,7 @@ async function download(url: string, timeoutMs: number): Promise<KeyObject> {
 }
 
 /**
- * The public key PayPal signed a delivery with, downloaded once per address and
- * kept, the sixteen most recent at most.
+ * The public key at a PayPal certificate address, cached.
  *
  * @throws WebhookVerificationError if the address is not PayPal's
  * @throws PaymentError if the certificate could not be read, so the delivery is

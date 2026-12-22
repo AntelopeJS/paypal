@@ -1,6 +1,13 @@
 import { PaymentError } from "@antelopejs/interface-payment";
 
-import { IsText, ObjectWith, Optional, ParseAs, RecordOf } from "./guards";
+import {
+  IsFlag,
+  IsText,
+  ObjectWith,
+  Optional,
+  ParseAs,
+  RecordOf,
+} from "./guards";
 
 /**
  * What this module keeps on an order, in the purchase unit's `custom_id`: the
@@ -9,16 +16,12 @@ import { IsText, ObjectWith, Optional, ParseAs, RecordOf } from "./guards";
  */
 export interface OrderRecord {
   metadata?: Record<string, string>;
-  /** The customer the payment was attached to. */
   customer?: string;
-  /** The saved payment method charged. */
   method?: string;
-  /** Set to `yes` when the payer was absent and cannot be sent to PayPal. */
-  offSession?: string;
-  /** The issue PayPal refused the payment with. The order is then never completed. */
+  offSession?: boolean;
+  /** PayPal's issue code for the refusal. */
   refusal?: string;
-  /** Set to `yes` once canceled before any payment. The order is then never completed. */
-  canceled?: string;
+  canceled?: boolean;
 }
 
 export interface RefundRecord {
@@ -27,14 +30,13 @@ export interface RefundRecord {
 }
 
 interface StoredOrderRecord {
-  /** Marks an order as this module's own. */
   antelope: string;
   m?: Record<string, string>;
   c?: string;
   p?: string;
-  o?: string;
+  o?: boolean;
   f?: string;
-  x?: string;
+  x?: boolean;
 }
 
 interface StoredRefundRecord {
@@ -45,7 +47,6 @@ interface StoredRefundRecord {
 const VERSION = "1";
 const ORDER_LIMIT = 255;
 const REFUND_LIMIT = 127;
-/** Room kept for the refusal or cancellation a later call may add. */
 const CLOSING_ROOM = 48;
 
 const IsTexts = RecordOf(IsText);
@@ -55,9 +56,9 @@ const IsStoredOrder = ObjectWith<StoredOrderRecord>({
   m: Optional(IsTexts),
   c: Optional(IsText),
   p: Optional(IsText),
-  o: Optional(IsText),
+  o: Optional(IsFlag),
   f: Optional(IsText),
-  x: Optional(IsText),
+  x: Optional(IsFlag),
 });
 
 const IsStoredRefund = ObjectWith<StoredRefundRecord>({
@@ -88,7 +89,7 @@ export function WriteOrderRecord(record: OrderRecord): string {
     x: record.canceled,
   };
   const text = JSON.stringify(stored);
-  const isClosed = record.refusal ?? record.canceled;
+  const isClosed = record.refusal || record.canceled;
   assertFits(
     text,
     isClosed ? ORDER_LIMIT : ORDER_LIMIT - CLOSING_ROOM,

@@ -31,7 +31,6 @@ const CAPTURE_EVENTS = new Map<string, JsonObject>([
   ["PENDING", pendingFixture],
 ]);
 
-/** Queues the webhook PayPal documents for a change, around the resource as it is now. */
 function announce(
   state: SimState,
   order: SimOrder,
@@ -97,7 +96,6 @@ function findCapture(state: SimState, id: string) {
   return found;
 }
 
-/** `POST /v2/payments/authorizations/{id}/capture`. */
 export function CaptureAuthorization(
   state: SimState,
   { body }: SimRequest,
@@ -123,7 +121,6 @@ export function CaptureAuthorization(
   return { status: CREATED, body: () => CaptureView(state, order, capture) };
 }
 
-/** `POST /v2/payments/authorizations/{id}/void`. */
 export function VoidAuthorization(state: SimState, id: string): Reply {
   const { order, payment: authorization } = findAuthorization(state, id);
   if (authorization.status === "VOIDED") {
@@ -160,7 +157,6 @@ function settleRefund(state: SimState, order: SimOrder, refund: SimRefund) {
   }
 }
 
-/** `POST /v2/payments/captures/{id}/refund`; without an amount, whatever is left. */
 export function RefundCapture(
   state: SimState,
   { body }: SimRequest,
@@ -196,7 +192,6 @@ export function RefundCapture(
   return { status: CREATED, body: () => RefundView(state, refund) };
 }
 
-/** PayPal finishing, or giving up on, a refund it had left pending. */
 export function SettleRefund(
   state: SimState,
   id: string,

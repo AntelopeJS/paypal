@@ -12,7 +12,6 @@ export function ApprovalUrl(order: string): string {
   return `${APPROVAL_PAGE}${order}`;
 }
 
-/** A 422 with one issue, in the shape of PayPal's example of a denied payment. */
 export function Unprocessable(issue: string): SimError {
   const body: JsonObject = structuredClone(deniedFixture);
   return new SimError(UNPROCESSABLE, {
@@ -22,7 +21,6 @@ export function Unprocessable(issue: string): SimError {
   });
 }
 
-/** A 400 with one issue, for a request that does not match PayPal's schema. */
 export function Invalid(issue: string): SimError {
   return new SimError(INVALID, {
     name: "INVALID_REQUEST",
@@ -50,7 +48,6 @@ export function NotFound(): SimError {
   });
 }
 
-/** A documented answer, copied as it stands. */
 export function Documented(fixture: JsonObject): SimError {
   const body = structuredClone(fixture);
   return new SimError(UNPROCESSABLE, IsJsonObject(body) ? body : {});

@@ -52,7 +52,6 @@ export const STAND_IN_CREDENTIALS: SimCredentials = {
   clientSecret: "stand-in-client-secret",
 };
 
-/** What a payer's approval, or a later step, turns into. */
 export interface Outcome {
   status: string;
   reason: string;
@@ -148,7 +147,6 @@ export class StandIn {
     return this.server.connections;
   }
 
-  /** The calls made to paths that match, the most recent last. */
   callsTo(method: string, path: RegExp): RecordedCall[] {
     return this.calls.filter(
       (call) => call.method === method && path.test(call.path),
@@ -171,7 +169,6 @@ export class StandIn {
     this.server.revokeTokens();
   }
 
-  /** A PayPal account a customer has already saved. */
   saveMethod(
     customer: string,
     options: Pick<SimToken, "isCard" | "refusal"> = {},
@@ -181,12 +178,10 @@ export class StandIn {
     return token.id;
   }
 
-  /** The payer approving a payment on PayPal's page and closing the tab. */
   approve(order: string, refusal?: string): void {
     ApproveOrder(this.state, order, refusal);
   }
 
-  /** The time PayPal gives to complete an order running out. */
   expire(order: string): void {
     FindOrder(this.state, order).isExpired = true;
   }
@@ -196,12 +191,10 @@ export class StandIn {
     ReverseApproval(this.state, order);
   }
 
-  /** Makes the next capture end other than `COMPLETED`. */
   scriptCapture(outcome: Outcome): void {
     this.state.nextCapture = outcome;
   }
 
-  /** Makes the next refund end other than `COMPLETED`. */
   scriptRefund(outcome: Outcome): void {
     this.state.nextRefund = outcome;
   }
@@ -210,14 +203,12 @@ export class StandIn {
     SettleRefund(this.state, id, status);
   }
 
-  /** The webhooks PayPal would send about an order, oldest first. */
   eventsOf(order: string): JsonObject[] {
     return this.state.events
       .filter((event) => event.order === order)
       .map(({ body }) => body);
   }
 
-  /** The latest webhook of a type about an order, signed for `webhookId`. */
   deliver(order: string, type: string, webhookId: string): WebhookRequest {
     const event = this.eventsOf(order)
       .filter((each) => TextAt(each, "event_type") === type)
@@ -243,7 +234,6 @@ export function RegisterStandIn(standIn: StandIn): void {
   registry[STAND_IN] = standIn;
 }
 
-/** The stand-in this run uses, or nothing when it runs against PayPal's sandbox. */
 export function CurrentStandIn(): StandIn | undefined {
   const registry: Registry = globalThis;
   return registry[STAND_IN];

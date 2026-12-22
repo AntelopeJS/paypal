@@ -9,9 +9,8 @@ export interface LiveEnvironment {
 export type TestEnvironment = LiveEnvironment | { mode: "stand-in" };
 
 /**
- * Decides whether the suite runs against PayPal's sandbox or the stand-in. Both
- * credentials mean the sandbox and neither means the stand-in; one alone is a
- * mistake that would otherwise test the stand-in in the sandbox's name.
+ * Both credentials select the sandbox, neither selects the stand-in, and one
+ * alone throws.
  */
 export function ResolveEnvironment(
   env: Record<string, string | undefined>,

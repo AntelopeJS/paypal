@@ -146,7 +146,7 @@ function toMethod(token: PayPalPaymentToken, customer: string): PaymentMethod {
   return method;
 }
 
-/** Lists a customer's vault tokens, in PayPal's order. PayPal does not say when one was saved, so `createdAt` is 0. */
+/** PayPal does not say when a vault token was saved, so `createdAt` is 0. */
 export async function ListPaymentMethods(
   customer: string,
   provider?: string,
@@ -181,7 +181,10 @@ export async function DeleteCustomer(
   RememberDeletion(account, id);
 }
 
-/** Deletes a vault token, reading it first because PayPal does not say when a deleted one never existed. */
+/**
+ * Reads the token first: PayPal documents no 404 for deleting one that never
+ * existed.
+ */
 export async function DetachPaymentMethod(
   id: string,
   _idempotencyKey: string,

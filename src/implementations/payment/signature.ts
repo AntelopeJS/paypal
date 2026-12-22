@@ -24,12 +24,8 @@ function requireHeader(request: WebhookRequest, name: string): string {
 }
 
 /**
- * Establishes a delivery as PayPal's, without asking PayPal: the signature must
- * be that of the delivery's ID, its time, this account's webhook ID and the
- * checksum of the raw body, under the certificate PayPal publishes.
- *
- * PayPal repeats a delivery for three days, so its age is not checked;
- * de-duplicating on the event ID is the caller's defence against a replay.
+ * Verifies a delivery without asking PayPal. PayPal repeats one for three days,
+ * so its age is not checked; the caller de-duplicates on the event ID.
  */
 export async function AssertGenuine(
   request: WebhookRequest,

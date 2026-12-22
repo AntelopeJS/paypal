@@ -30,7 +30,6 @@ import {
 
 const AUTHORIZATIONS = "/v2/payments/authorizations";
 const CREATED = "CREATED";
-const YES = "yes";
 
 function assertConsistent(request: PaymentRequest): void {
   if (request.savePaymentMethod && request.offSession) {
@@ -58,7 +57,7 @@ function recordOf(request: PaymentRequest): OrderRecord {
     metadata: request.metadata,
     customer: request.customer,
     method: request.paymentMethod,
-    offSession: request.offSession ? YES : undefined,
+    offSession: request.offSession || undefined,
   };
 }
 
@@ -105,12 +104,8 @@ async function assertOwned(
 }
 
 /**
- * Charges a saved method in two calls: the order first, then its capture or
- * authorization with the method. A refusal in a single call would leave no
- * order, so no identifier to read the failed payment by.
- *
- * A replayed key gets the first call's order in its latest state, and an order
- * already paid or refused is returned as it is.
+ * Charges in two calls, so that a refusal still leaves an order to read the
+ * failed payment by.
  */
 async function chargeSaved(
   account: Account,
@@ -231,7 +226,7 @@ async function cancelUnpaid(
       status,
     );
   }
-  return ToPayment(await CloseOrder(account.client, order, { canceled: YES }));
+  return ToPayment(await CloseOrder(account.client, order, { canceled: true }));
 }
 
 /**

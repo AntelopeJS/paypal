@@ -69,7 +69,6 @@ export function ToMoney(amount: Amount): PayPalMoney {
   return { currency_code: currency, value: whole };
 }
 
-/** Reads PayPal's decimal string back into minor units. */
 export function ToAmount(money: PayPalMoney): Amount {
   const decimals = decimalsOf(money.currency_code);
   const [whole = "0", fraction = ""] = money.value.split(".");

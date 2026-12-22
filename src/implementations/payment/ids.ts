@@ -11,9 +11,8 @@ const METHOD_ID = /^[0-9a-zA-Z_-]{1,36}$/;
 const UUID_PARTS = /^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/;
 
 /**
- * An identifier that cannot be one of PayPal's is reported as absent without
- * asking: the contract folds unparseable identifiers into not-found, and none
- * is ever put into a request path.
+ * An identifier PayPal cannot have issued is not found, and never reaches a
+ * request path.
  */
 export function AssertPaymentId(id: string, entity: PaymentEntity): void {
   if (!PAYMENT_ID.test(id)) throw new PaymentNotFoundError(id, entity);
@@ -30,9 +29,8 @@ export function AssertMethodId(id: string): void {
 }
 
 /**
- * The `PayPal-Request-Id` of a call: the operation and the caller's key, hashed
- * into a UUID. PayPal documents a limit of 38 characters, which a caller's key
- * may exceed, and wants an identifier unique to each kind of call.
+ * PayPal limits `PayPal-Request-Id` to 38 characters, unique per kind of call,
+ * so the operation and the caller's key are hashed into a UUID.
  */
 export function RequestId(operation: string, idempotencyKey: string): string {
   return createHash("sha256")

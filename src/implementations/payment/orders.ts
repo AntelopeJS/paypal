@@ -89,10 +89,9 @@ export function OpenOrder(
 }
 
 /**
- * Records why an order will never be completed, and turns its intent around in
- * the same PATCH. PayPal refuses a capture of an order meant for authorization
- * and the reverse, so a completion racing this one fails at PayPal, whichever
- * process it runs in.
+ * Records why an order will never be completed. PayPal refuses to capture an
+ * order meant for authorization and the reverse, so flipping the intent also
+ * blocks a completion racing this one in any process.
  */
 export async function CloseOrder(
   client: PayPalClient,
@@ -173,14 +172,9 @@ async function complete(
 const completions = new Map<string, Promise<PayPalOrder>>();
 
 /**
- * Captures an order, or authorizes one meant for it, and returns the order as it
- * is afterwards: paid, closed on a refusal, waiting for the payer again, or void
- * because its approval came to PayPal's time limit.
- *
- * PayPal takes one capture or authorization per order, so however often this
- * runs, the payer pays once. An approval is completed without a request ID, so
- * PayPal never answers it with an earlier refusal. Calls for one order in one
- * process share a single completion.
+ * Captures or authorizes an order. PayPal takes one of either per order, so the
+ * payer pays once however often this runs. An approval is sent without a
+ * request ID, so that no earlier refusal is replayed.
  */
 export function CompleteOrder(
   client: PayPalClient,
@@ -196,7 +190,6 @@ export function CompleteOrder(
   return completion;
 }
 
-/** Whether the payer approved an order of this module that nobody has completed yet. */
 export function IsAwaitingCompletion(order: PayPalOrder): boolean {
   const { captures = [], authorizations = [] } = UnitOf(order).payments ?? {};
   const record = RecordOfOrder(order);

@@ -1,9 +1,7 @@
-/** A check that `value` has the shape `T`, field by field. */
 export type Guard<T> = (value: unknown) => value is T;
 
 type Fields<T> = { [K in keyof T]-?: Guard<T[K]> };
 
-/** Reads JSON text as a `T`, or nothing when it is not JSON or not a `T`. */
 export function ParseAs<T>(text: string, guard: Guard<T>): T | undefined {
   try {
     const value: unknown = JSON.parse(text);
@@ -19,6 +17,10 @@ export function IsObject(value: unknown): value is Record<string, unknown> {
 
 export function IsText(value: unknown): value is string {
   return typeof value === "string";
+}
+
+export function IsFlag(value: unknown): value is boolean {
+  return typeof value === "boolean";
 }
 
 export function IsCount(value: unknown): value is number {
@@ -39,7 +41,6 @@ export function RecordOf<T>(guard: Guard<T>): Guard<Record<string, T>> {
     IsObject(value) && Object.values(value).every((item) => guard(item));
 }
 
-/** Checks every field `T` declares, an absent optional one included. */
 export function ObjectWith<T>(fields: Fields<T>): Guard<T> {
   return (value): value is T => {
     if (!IsObject(value)) return false;
