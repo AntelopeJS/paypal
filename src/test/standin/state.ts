@@ -56,7 +56,7 @@ export interface SimOrder {
 
 export interface SimEvent {
   type: string;
-  order: string;
+  order?: string;
   body: JsonObject;
 }
 

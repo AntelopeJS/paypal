@@ -227,6 +227,18 @@ describe("[paypal] normalising an event", () => {
     assert.equal(event.payment?.failure?.providerCode, reason);
   });
 
+  it("reports a capture denied after its review as payment.failed", async () => {
+    standIn.scriptCapture({ status: "DECLINED", reason: "OTHER" });
+    const { id } = await Charge(method);
+    const [declined] = standIn.eventsOf(id);
+    const denied = { event_type: "PAYMENT.CAPTURE.DENIED", id: "WH-denied" };
+    const event = await VerifyWebhook(
+      standIn.publish({ ...declined, ...denied }, TEST_WEBHOOK_ID),
+    );
+    assert.equal(event?.type, "payment.failed");
+    assert.equal(event.payment?.id, id);
+  });
+
   it("keeps a hold authorized when a capture of it is declined", async () => {
     const { id } = await Charge(method, { authorizeOnly: true });
     standIn.scriptCapture({ status: "DECLINED", reason: "OTHER" });
@@ -234,6 +246,10 @@ describe("[paypal] normalising an event", () => {
     const event = await received(id, "PAYMENT.CAPTURE.DECLINED");
     assert.equal(event?.type, "payment.authorized");
   });
+});
+
+describe("[paypal] normalising a refund or a dispute", () => {
+  before(useStandIn);
 
   it("reports a refund with its payment", async () => {
     const { id } = await Charge(method);
@@ -244,15 +260,20 @@ describe("[paypal] normalising an event", () => {
     assert.deepEqual(event.refund, refund);
   });
 
-  it("reports a pending refund that failed as refund.failed", async () => {
-    const { id } = await Charge(method);
-    standIn.scriptRefund({ status: "PENDING", reason: "ECHECK" });
-    const refund = await RefundPayment({ payment: id }, key());
-    standIn.settleRefund(refund.id, "FAILED");
-    const event = await received(id, "PAYMENT.REFUND.FAILED");
-    assert.equal(event?.type, "refund.failed");
-    assert.equal(event.refund?.payment, id);
-  });
+  for (const { status, type } of [
+    { status: "COMPLETED", type: "refund.succeeded" },
+    { status: "FAILED", type: "refund.failed" },
+  ] as const) {
+    it(`reports a pending refund that is then ${status} as ${type}`, async () => {
+      const { id } = await Charge(method);
+      standIn.scriptRefund({ status: "PENDING", reason: "ECHECK" });
+      const refund = await RefundPayment({ payment: id }, key());
+      standIn.settleRefund(refund.id, status);
+      const event = await received(id, `PAYMENT.REFUND.${status}`);
+      assert.equal(event?.type, type);
+      assert.equal(event.refund?.payment, id);
+    });
+  }
 
   function dispute(transaction: string): JsonObject {
     return {
@@ -273,7 +294,7 @@ describe("[paypal] normalising an event", () => {
     const [captured] = standIn.eventsOf(id);
     const capture = TextAt(captured, "resource", "id") ?? "";
     const event = await VerifyWebhook(
-      standIn.sign(dispute(capture), TEST_WEBHOOK_ID),
+      standIn.publish(dispute(capture), TEST_WEBHOOK_ID),
     );
     assert.equal(event?.type, "dispute.opened");
     assert.deepEqual(event.dispute, {
@@ -286,7 +307,7 @@ describe("[paypal] normalising an event", () => {
   });
 
   it("ignores a dispute about a transaction of another integration", async () => {
-    const delivery = standIn.sign(
+    const delivery = standIn.publish(
       dispute("0AB12345CD678901E"),
       TEST_WEBHOOK_ID,
     );
@@ -297,7 +318,9 @@ describe("[paypal] normalising an event", () => {
     for (const event_type of ["VAULT.PAYMENT-TOKEN.CREATED", "constructor"]) {
       const event = { id: "WH-2", event_type, resource: {} };
       const delivery = standIn.sign(event, TEST_WEBHOOK_ID);
+      const before = standIn.calls.length;
       assert.equal(await VerifyWebhook(delivery), undefined);
+      assert.equal(standIn.calls.length, before);
     }
   });
 });

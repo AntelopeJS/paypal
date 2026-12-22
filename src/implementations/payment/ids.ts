@@ -3,11 +3,13 @@ import {
   CustomerNotFoundError,
   type PaymentEntity,
   PaymentNotFoundError,
+  WebhookVerificationError,
 } from "@antelopejs/interface-payment";
 
 const PAYMENT_ID = /^[A-Z0-9]{1,36}$/;
 const CUSTOMER_ID = /^[0-9a-zA-Z_-]{1,22}$/;
 const METHOD_ID = /^[0-9a-zA-Z_-]{1,36}$/;
+const EVENT_ID = /^[0-9a-zA-Z-]{1,50}$/;
 const UUID_PARTS = /^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/;
 
 /**
@@ -25,6 +27,12 @@ export function AssertCustomerId(id: string): void {
 export function AssertMethodId(id: string): void {
   if (!METHOD_ID.test(id)) {
     throw new CustomerNotFoundError(id, "payment method");
+  }
+}
+
+export function AssertEventId(id: string): void {
+  if (!EVENT_ID.test(id)) {
+    throw new WebhookVerificationError("The delivery names no PayPal event");
   }
 }
 

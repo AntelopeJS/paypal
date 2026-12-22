@@ -59,9 +59,12 @@ key for 6 hours, and a key replayed later charges again.
 Subscribe the event types listed in `docs/4.webhooks.md`, and call
 `VerifyWebhook({ body: rawBody, headers })` from your route. The signature is
 checked locally with a certificate downloaded from a `paypal.com` host only.
-`VerifyWebhook` can reject with a plain `PaymentError` during an outage: answer
-5xx and PayPal delivers again, up to 25 times over 3 days. De-duplicate on
-`event.id`.
+PayPal signs a CRC32 of the body, which a forged body can match, so the module
+takes only the event ID from the body and reads the event back from PayPal: one
+more API call per handled delivery. Never act on the body yourself.
+`VerifyWebhook` can reject with a plain `PaymentError` during an outage, or after
+`timeoutMs` in all: answer 5xx and PayPal delivers again, up to 25 times over 3
+days. De-duplicate on `event.id`.
 
 ## Debugging
 
@@ -70,6 +73,8 @@ checked locally with a certificate downloaded from a `paypal.com` host only.
   rejects.
 - Every delivery refused: `webhookId` is missing or belongs to another webhook, or
   the body was parsed before it was verified.
+- `PayPal holds no event …`: the event came from the webhooks simulator, or
+  `clientId` belongs to another app than the webhook.
 - `failure.providerCode` is PayPal's issue (`INSTRUMENT_DECLINED`,
   `TRANSACTION_REFUSED`, …). Error messages carry PayPal's `debug_id`.
 - `CreateCustomer` refused: the app does not have **Vault** turned on.

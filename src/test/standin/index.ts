@@ -10,6 +10,7 @@ import {
   PatchOrder,
   ReverseApproval,
 } from "./orders";
+import { GetEvent } from "./events";
 import {
   CaptureAuthorization,
   GetCapture,
@@ -46,6 +47,7 @@ const ID = "([^/]+)";
 const ORDERS = "/v2/checkout/orders";
 const PAYMENTS = "/v2/payments";
 const VAULT = "/v3/vault";
+const EVENTS = "/v1/notifications/webhooks-events";
 
 export const STAND_IN_CREDENTIALS: SimCredentials = {
   clientId: "stand-in-client",
@@ -100,6 +102,7 @@ function routes(state: SimState): Route[] {
       byId(VoidAuthorization),
       PAYMENT_KEYS_MS,
     ),
+    route("GET", `${EVENTS}/${ID}`, byId(GetEvent)),
     route("GET", capture, byId(GetCapture)),
     route(
       "POST",
@@ -214,6 +217,14 @@ export class StandIn {
       .filter((each) => TextAt(each, "event_type") === type)
       .pop();
     if (!event) throw new Error(`PayPal sent no ${type} for ${order}`);
+    return this.sign(event, webhookId);
+  }
+
+  publish(event: JsonObject, webhookId: string): WebhookRequest {
+    this.state.events.push({
+      type: TextAt(event, "event_type") ?? "",
+      body: event,
+    });
     return this.sign(event, webhookId);
   }
 
