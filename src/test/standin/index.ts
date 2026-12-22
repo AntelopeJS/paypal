@@ -220,7 +220,6 @@ export class StandIn {
     return this.sign(event, webhookId);
   }
 
-  /** Delivers an event the test wrote, which PayPal then knows as its own. */
   publish(event: JsonObject, webhookId: string): WebhookRequest {
     this.state.events.push({
       type: TextAt(event, "event_type") ?? "",

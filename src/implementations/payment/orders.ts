@@ -9,6 +9,7 @@ import { IsObject } from "./guards";
 import { PayPalApiError, type PayPalClient } from "./http";
 import { RequestId } from "./ids";
 import {
+  HasPayments,
   IsRefusal,
   RecordOfOrder,
   ToPaymentStatus,
@@ -191,14 +192,9 @@ export function CompleteOrder(
 }
 
 export function IsAwaitingCompletion(order: PayPalOrder): boolean {
-  const { captures = [], authorizations = [] } = UnitOf(order).payments ?? {};
   const record = RecordOfOrder(order);
   const isOpen = record && !record.refusal && !record.canceled;
-  return (
-    order.status === APPROVED &&
-    Boolean(isOpen) &&
-    captures.length + authorizations.length === 0
-  );
+  return order.status === APPROVED && Boolean(isOpen) && !HasPayments(order);
 }
 
 /**

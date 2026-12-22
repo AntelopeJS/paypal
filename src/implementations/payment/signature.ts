@@ -24,10 +24,12 @@ function requireHeader(request: WebhookRequest, name: string): string {
 }
 
 /**
- * Verifies a delivery without asking PayPal. PayPal repeats one for three days,
- * so its age is not checked; the caller de-duplicates on the event ID.
+ * PayPal signs a CRC32 of the body, which another body can be made to match, so
+ * this proves nothing about what the body says. PayPal repeats a delivery for
+ * three days, so its age is not checked; the caller de-duplicates on the event
+ * ID.
  */
-export async function AssertGenuine(
+export async function AssertSigned(
   request: WebhookRequest,
   account: Account,
 ): Promise<void> {

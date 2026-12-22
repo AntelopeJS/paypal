@@ -60,7 +60,6 @@ async function capturedDelivery(): Promise<WebhookRequest> {
   return standIn.deliver(id, CAPTURED, TEST_WEBHOOK_ID);
 }
 
-/** An event PayPal holds, whatever has become of the order since. */
 function published(id: string, type: string, resource: JsonObject) {
   const event = {
     id,
@@ -184,11 +183,18 @@ describe("[paypal] a forged body whose CRC32 is the one signed", () => {
 describe("[paypal] an event the payment read back contradicts", () => {
   before(useStandIn);
 
-  it("is sent again when PayPal announces a capture its order does not show", async () => {
-    const { id } = await OpenSession();
-    const delivery = published("WH-early", CAPTURED, about(id));
-    await assertRefused(VerifyWebhook(delivery), "PaymentError");
-  });
+  for (const { type, event } of [
+    { type: CAPTURED, event: "WH-early-capture" },
+    { type: PENDING, event: "WH-early-review" },
+    { type: AUTHORIZED, event: "WH-early-hold" },
+  ]) {
+    it(`is sent again when the order does not show the ${type} yet`, async () => {
+      const { id } = await OpenSession();
+      standIn.approve(id);
+      const delivery = published(event, type, about(id));
+      await assertRefused(VerifyWebhook(delivery), "PaymentError");
+    });
+  }
 
   it("is dropped when a hold has been captured since", async () => {
     const { id } = await Charge(method, { authorizeOnly: true });

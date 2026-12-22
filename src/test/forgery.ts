@@ -7,23 +7,21 @@ const CHECKSUM_BITS = 32;
 const SPACE = " ";
 const TAB = 0x09;
 
-/** Which of the trailing spaces become tabs, and what that does to the checksum. */
 interface Change {
-  effect: number;
+  checksumDelta: number;
   tabs: number;
 }
 
-/** Cancels the bits of `wanted` that `known` can, highest first. */
-function reduce(wanted: Change, known: Map<number, Change>): Change {
-  let { effect, tabs } = wanted;
+function eliminate(wanted: Change, known: Map<number, Change>): Change {
+  let { checksumDelta, tabs } = wanted;
   for (let bit = CHECKSUM_BITS - 1; bit >= 0; bit -= 1) {
     const change = known.get(bit);
-    if (change && (effect >>> bit) & 1) {
-      effect ^= change.effect;
+    if (change && (checksumDelta >>> bit) & 1) {
+      checksumDelta ^= change.checksumDelta;
       tabs ^= change.tabs;
     }
   }
-  return { effect, tabs };
+  return { checksumDelta, tabs };
 }
 
 function withTabs(body: Buffer, start: number, tabs: number): Buffer {
@@ -34,33 +32,30 @@ function withTabs(body: Buffer, start: number, tabs: number): Buffer {
   return changed;
 }
 
-/**
- * Writes `event` with the CRC32 of another body. JSON ignores the 32 spaces or
- * tabs added after it, and each choice moves the checksum by a fixed amount, so
- * the right ones are found by elimination.
- */
-function writeWithChecksum(event: JsonObject, checksum: number): Buffer {
+function padToChecksum(event: JsonObject, checksum: number): Buffer {
   const text = Buffer.from(JSON.stringify(event));
   const body = Buffer.concat([text, Buffer.alloc(CHECKSUM_BITS, SPACE)]);
   const plain = crc32(body);
   const known = new Map<number, Change>();
   for (let index = 0; index < CHECKSUM_BITS; index += 1) {
     const tabs = 1 << index;
-    const effect = crc32(withTabs(body, text.length, tabs)) ^ plain;
-    const change = reduce({ effect, tabs }, known);
-    known.set(CHECKSUM_BITS - 1 - Math.clz32(change.effect), change);
+    const checksumDelta = crc32(withTabs(body, text.length, tabs)) ^ plain;
+    const change = eliminate({ checksumDelta, tabs }, known);
+    known.set(CHECKSUM_BITS - 1 - Math.clz32(change.checksumDelta), change);
   }
-  const { tabs } = reduce({ effect: plain ^ checksum, tabs: 0 }, known);
+  const { tabs } = eliminate(
+    { checksumDelta: plain ^ checksum, tabs: 0 },
+    known,
+  );
   return withTabs(body, text.length, tabs);
 }
 
-/** Replaces the event of a genuine delivery and keeps its signed headers valid. */
 export function Forge(
   delivery: WebhookRequest,
   event: JsonObject,
 ): WebhookRequest {
   const checksum = crc32(delivery.body);
-  const body = writeWithChecksum(event, checksum);
+  const body = padToChecksum(event, checksum);
   if (crc32(body) !== checksum) throw new Error("The forgery does not verify");
   return { ...delivery, body };
 }

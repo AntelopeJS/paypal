@@ -26,7 +26,10 @@ export interface Config extends AccountConfig {
    * default account, used when no selector is given.
    */
   accounts?: Record<string, AccountConfig>;
-  /** How long one HTTP exchange with PayPal may take. Default 30 seconds. */
+  /**
+   * How long one HTTP exchange with PayPal may take, and how long the whole of
+   * `VerifyWebhook` may. Default 30 seconds.
+   */
   timeoutMs?: number;
 }
 

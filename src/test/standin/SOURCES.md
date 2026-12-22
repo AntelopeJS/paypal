@@ -46,13 +46,18 @@ the stand-in had to choose.
 
 ## Every call
 
-| Behaviour                                                                                  | Source                                                                                                                                                                                      |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A repeated `PayPal-Request-Id` answers 200 with the latest state of the first call         | [Idempotency](https://developer.paypal.com/api/rest/reference/idempotency), and `checkout_orders_v2.json`, response 200 of capture and authorize                                            |
-| Keys are kept 6 hours for orders, 3 hours for the vault and 45 days for payments           | `checkout_orders_v2.json` and `vault_payment_tokens_v3.json`, parameter `PayPal-Request-Id`, and [API requests](https://developer.paypal.com/api/rest/requests) for the 45 days of a refund |
-| Client credentials are exchanged for a token with a lifetime, which each call then carries | [Authentication](https://developer.paypal.com/api/rest/authentication)                                                                                                                      |
-| A webhook is signed over its ID, its time, the webhook ID and the CRC32 of the raw body    | [Integrate webhooks](https://developer.paypal.com/api/rest/webhooks/rest)                                                                                                                   |
-| The certificate is at `/v1/notifications/certs/` on a PayPal host                          | The sample request of the same page                                                                                                                                                         |
+| Behaviour                                                                                  | Source                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A repeated `PayPal-Request-Id` answers 200 with the latest state of the first call         | [Idempotency](https://developer.paypal.com/api/rest/reference/idempotency), and `checkout_orders_v2.json`, response 200 of capture and authorize                                                          |
+| Keys are kept 6 hours for orders, 3 hours for the vault and 45 days for payments           | `checkout_orders_v2.json` and `vault_payment_tokens_v3.json`, parameter `PayPal-Request-Id`, and [API requests](https://developer.paypal.com/api/rest/requests) for the 45 days of a refund               |
+| Client credentials are exchanged for a token with a lifetime, which each call then carries | [Authentication](https://developer.paypal.com/api/rest/authentication)                                                                                                                                    |
+| A webhook is signed over its ID, its time, the webhook ID and the CRC32 of the raw body    | [Integrate webhooks](https://developer.paypal.com/api/rest/webhooks/rest)                                                                                                                                 |
+| An event is read back by its ID, with its type, its time and its resource                  | [Show event notification details](https://developer.paypal.com/api/webhooks/v1/webhooks-events-get), and `notifications_webhooks_v1.json`, `GET /v1/notifications/webhooks-events/{event_id}`             |
+| An event ID holds 50 characters, hyphens included                                          | The same specification, parameter `event_id`. Its pattern has no hyphen, but the event of Integrate webhooks and its `self` link have one                                                                 |
+| An event that PayPal does not hold is refused with `INVALID_RESOURCE_ID`                   | [Webhooks v1 errors](https://developer.paypal.com/api/webhooks/v1/errors/invalid_resource_id)                                                                                                             |
+| An event stays readable longer than the 3 days PayPal delivers it for                      | [Webhooks Events dashboard](https://developer.paypal.com/api/rest/webhooks/events-dashboard), which lists the last 30 days, and [Webhooks](https://developer.paypal.com/api/rest/webhooks) for the 3 days |
+| A simulated event belongs to no app                                                        | [Webhooks simulator](https://developer.paypal.com/api/rest/webhooks/simulator)                                                                                                                            |
+| The certificate is at `/v1/notifications/certs/` on a PayPal host                          | The sample request of the same page                                                                                                                                                                       |
 
 ## The fixtures
 
@@ -76,6 +81,13 @@ A run on a real account checks these first.
   example, so the stand-in wraps the order in the envelope of its other events.
 - The body of `CUSTOMER.DISPUTE.CREATED`. The test builds one from the dispute of
   `customer_disputes_v1.json`.
+- The status of the answer for an event ID PayPal does not hold. The errors page
+  names `INVALID_RESOURCE_ID` alone. The stand-in answers 404, and the module also
+  accepts the name under another status.
+- Whether an event can be read as soon as it is delivered. If it cannot, the module
+  refuses the delivery, and PayPal sends it again.
+- Whether an order shows a capture or an authorization as soon as its event is delivered. If it does not,
+  the module leaves the delivery to be sent again.
 - The status of an order after `CHECKOUT.PAYMENT-APPROVAL.REVERSED`. The page says
   PayPal cancels it, so the stand-in makes it `VOIDED`.
 - A `PATCH` of an order still waiting for its payer. The specification names

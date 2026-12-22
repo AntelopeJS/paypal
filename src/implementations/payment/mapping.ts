@@ -91,6 +91,11 @@ export function ApprovalLink(links: PayPalLink[]): string | undefined {
   return links.find(({ rel }) => APPROVAL_LINKS.has(rel))?.href;
 }
 
+export function HasPayments(order: PayPalOrder): boolean {
+  const { captures = [], authorizations = [] } = UnitOf(order).payments ?? {};
+  return captures.length + authorizations.length > 0;
+}
+
 /**
  * PayPal voids the uncaptured part of an authorization, so a capture outranks
  * it.
