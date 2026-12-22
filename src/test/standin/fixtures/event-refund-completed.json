@@ -1,0 +1,57 @@
+{
+  "id": "WH-COC11055RA711503B-4YM959094A144403T",
+  "create_time": "2019-12-05T21:21:49.000Z",
+  "event_type": "PAYMENT.REFUND.COMPLETED",
+  "resource_type": "refund",
+  "resource_version": "2.0",
+  "summary": "Non Referenced Credit Completed",
+  "resource": {
+    "id": "1JU08902781691411",
+    "amount": {
+      "value": "10.99",
+      "currency_code": "USD"
+    },
+    "status": "COMPLETED",
+    "note_to_payer": "Defective product",
+    "seller_payable_breakdown": {
+      "gross_amount": {
+        "value": "10.99",
+        "currency_code": "USD"
+      },
+      "paypal_fee": {
+        "value": "0",
+        "currency_code": "USD"
+      },
+      "net_amount": {
+        "value": "10.99",
+        "currency_code": "USD"
+      },
+      "total_refunded_amount": {
+        "value": "10.99",
+        "currency_code": "USD"
+      }
+    },
+    "create_time": "2019-11-18T11:24:19Z",
+    "update_time": "2018-11-18T11:24:19Z",
+    "links": [
+      {
+        "rel": "self",
+        "method": "GET",
+        "href": "https://api.paypal.com/v2/payments/refunds/1JU08902781691411"
+      }
+    ]
+  },
+  "links": [
+    {
+      "href": "https://api.paypal.com/v1/notifications/webhooks-events/WH-COC11055RA711503B-4YM959094A144403T",
+      "rel": "self",
+      "method": "GET"
+    },
+    {
+      "href": "https://api.paypal.com/v1/notifications/webhooks-events/WH-COC11055RA711503B-4YM959094A144403T/resend",
+      "rel": "resend",
+      "method": "POST"
+    }
+  ],
+  "event_version": "1.0"
+}
