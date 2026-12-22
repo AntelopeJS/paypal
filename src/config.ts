@@ -1,0 +1,53 @@
+import type { Account } from "./implementations/payment/accounts";
+import { PayPalClient } from "./implementations/payment/http";
+
+export type PayPalEnvironment = "production" | "sandbox";
+
+export interface AccountConfig {
+  /** The REST app's client ID, from the PayPal Developer Dashboard. */
+  clientId: string;
+  /** The REST app's client secret. */
+  clientSecret: string;
+  /**
+   * Which PayPal the credentials belong to. Default `sandbox`, so an account
+   * takes real money only when it says so.
+   */
+  environment?: PayPalEnvironment;
+  /** Replaces the environment's API host, for a proxy or a local stand-in. */
+  baseUrl?: string;
+  /** The ID of the webhook registered for this account. Webhooks are refused without it. */
+  webhookId?: string;
+}
+
+export interface Config extends AccountConfig {
+  /**
+   * Additional PayPal accounts, keyed by the name callers pass as the payment
+   * interface's trailing `provider` selector. The top-level fields are the
+   * default account, used when no selector is given.
+   */
+  accounts?: Record<string, AccountConfig>;
+  /** How long one HTTP exchange with PayPal may take. Default 30 seconds. */
+  timeoutMs?: number;
+}
+
+const BASE_URLS = {
+  production: "https://api-m.paypal.com",
+  sandbox: "https://api-m.sandbox.paypal.com",
+} satisfies Record<PayPalEnvironment, string>;
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+export function ToAccount(account: AccountConfig, config: Config): Account {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  return {
+    client: new PayPalClient({
+      baseUrl: account.baseUrl || BASE_URLS[account.environment ?? "sandbox"],
+      clientId: account.clientId,
+      clientSecret: account.clientSecret,
+      timeoutMs,
+    }),
+    webhookId: account.webhookId ?? "",
+    timeoutMs,
+    deletedCustomers: new Set(),
+  };
+}
