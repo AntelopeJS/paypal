@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "paypal-approved-not-captured",
+      "area": "modules",
+      "style": "clean",
+      "prompt": "With @antelopejs/paypal, some customers approve the payment on PayPal, close the tab, and are never charged. What is missing in my setup?",
+      "expect": {
+        "skills": ["paypal"],
+        "acceptable": ["antelopejs", "taking-payments"],
+        "mustMention": ["CHECKOUT.ORDER.APPROVED"]
+      }
+    },
+    {
+      "id": "paypal-webhooks-refused-casual",
+      "area": "modules",
+      "style": "casual",
+      "prompt": "paypal webhooks all rejected by VerifyWebhook in my antelope app, what do i put in the config",
+      "expect": {
+        "skills": ["paypal"],
+        "acceptable": ["antelopejs", "taking-payments", "api-interface"],
+        "mustMention": ["webhookId"]
+      }
+    },
+    {
+      "id": "paypal-subscriptions-replay",
+      "area": "modules",
+      "style": "clean",
+      "prompt": "I bill subscriptions through PayPal with @antelopejs/payment-subscriptions. What should guaranteedReplayMs be, and why?",
+      "expect": {
+        "skills": ["paypal"],
+        "acceptable": ["antelopejs", "taking-payments", "subscriptions"],
+        "mustMention": ["18000000"]
+      }
+    },
+    {
+      "id": "paypal-metadata-too-long",
+      "area": "modules",
+      "style": "clean",
+      "prompt": "CreatePayment on @antelopejs/paypal throws INVALID_STRING_LENGTH when I add a few metadata keys. Why?",
+      "expect": {
+        "skills": ["paypal"],
+        "acceptable": ["antelopejs", "taking-payments"],
+        "mustMention": ["custom_id"]
+      }
+    },
+    {
+      "id": "paypal-taking-payments-neighbour",
+      "area": "modules",
+      "style": "clean",
+      "prompt": "In my AntelopeJS module, how do I refund a payment through the payment interface without caring which provider is wired?",
+      "expect": {
+        "skills": ["taking-payments"],
+        "acceptable": ["antelopejs", "ajs-consume-interface"],
+        "avoid": ["paypal"]
+      }
+    }
+  ]
+}

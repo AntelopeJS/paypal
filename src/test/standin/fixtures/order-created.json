@@ -1,0 +1,19 @@
+{
+  "id": "46299262185816041",
+  "status": "PAYER_ACTION_REQUIRED",
+  "payment_source": {
+    "paypal": {}
+  },
+  "links": [
+    {
+      "href": "https://api-m.sandbox.paypal.com/v2/checkout/orders/46299262185816041",
+      "rel": "self",
+      "method": "GET"
+    },
+    {
+      "href": "https://www.sandbox.paypal.com/checkoutnow?token=46299262185816041",
+      "rel": "approve",
+      "method": "GET"
+    }
+  ]
+}
