@@ -210,6 +210,14 @@ describe("[paypal] normalising an event", () => {
     assert.equal(released?.type, "payment.canceled");
   });
 
+  it("reports a hold PayPal has denied since as payment.failed", async () => {
+    const { id } = await Charge(method, { authorizeOnly: true });
+    standIn.denyAuthorization(id);
+    const event = await received(id, "PAYMENT.AUTHORIZATION.CREATED");
+    assert.equal(event?.type, "payment.failed");
+    assert.equal(event.payment?.status, "failed");
+  });
+
   it("reports a capture under review as payment.pending", async () => {
     standIn.scriptCapture({ status: "PENDING", reason: "PENDING_REVIEW" });
     const payment = await Charge(method);

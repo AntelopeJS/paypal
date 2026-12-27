@@ -1,6 +1,7 @@
 import type { PaymentLocale } from "@antelopejs/interface-payment";
 
 import { LookUp } from "./lookup";
+import type { PayPalPaymentToken } from "./resources";
 
 export interface Approval {
   returnUrl: string;
@@ -27,14 +28,27 @@ interface StoredCredential {
   usage: "SUBSEQUENT";
 }
 
-export interface PaymentSource {
-  paypal: {
-    experience_context?: ExperienceContext;
-    attributes?: WalletAttributes;
-    vault_id?: string;
-    stored_credential?: StoredCredential;
-  };
+interface TypedCredential extends StoredCredential {
+  payment_type: "ONE_TIME" | "UNSCHEDULED";
 }
+
+interface SavedCard {
+  vault_id: string;
+  stored_credential: TypedCredential;
+}
+
+interface Wallet {
+  experience_context?: ExperienceContext;
+  attributes?: WalletAttributes;
+  vault_id?: string;
+  stored_credential?: StoredCredential;
+}
+
+export type PaymentSource =
+  | { apple_pay: SavedCard }
+  | { card: SavedCard }
+  | { venmo: { vault_id: string } }
+  | { paypal: Wallet };
 
 /**
  * PayPal takes a language with a region, and picks the payer's own language
@@ -89,17 +103,26 @@ export function WalletApproval(approval: Approval): PaymentSource {
   };
 }
 
-export function SavedWallet(
-  method: string,
+/** PayPal refuses a vault token sent as another kind of source than it was saved from. */
+export function SavedMethod(
+  token: PayPalPaymentToken,
   isPayerPresent: boolean,
 ): PaymentSource {
-  return {
-    paypal: {
-      vault_id: method,
-      stored_credential: {
-        payment_initiator: isPayerPresent ? "CUSTOMER" : "MERCHANT",
-        usage: "SUBSEQUENT",
-      },
+  const { apple_pay, card, venmo } = token.payment_source ?? {};
+  const vault_id = token.id;
+  const stored_credential: StoredCredential = {
+    payment_initiator: isPayerPresent ? "CUSTOMER" : "MERCHANT",
+    usage: "SUBSEQUENT",
+  };
+  const saved: SavedCard = {
+    vault_id,
+    stored_credential: {
+      ...stored_credential,
+      payment_type: isPayerPresent ? "ONE_TIME" : "UNSCHEDULED",
     },
   };
+  if (card) return { card: saved };
+  if (apple_pay) return { apple_pay: saved };
+  if (venmo) return { venmo: { vault_id } };
+  return { paypal: { vault_id, stored_credential } };
 }

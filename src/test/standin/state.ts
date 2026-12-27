@@ -28,8 +28,7 @@ export interface SimToken {
   customer: string;
   /** The issue every charge of this token is refused with. */
   refusal?: string;
-  /** Saved as a card rather than as a PayPal wallet. */
-  isCard?: boolean;
+  kind: "apple_pay" | "card" | "paypal" | "venmo";
 }
 
 export interface SimOrder {

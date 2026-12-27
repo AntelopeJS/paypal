@@ -158,16 +158,20 @@ export function OrderView(state: SimState, order: SimOrder): JsonObject {
   };
 }
 
+function sourceOfToken({ kind }: SimToken): JsonObject {
+  const [documented] = tokensFixture.payment_tokens;
+  if (kind === "paypal") return structuredClone(documented.payment_source);
+  const card = { brand: "VISA", last_digits: "1111", expiry: "2031-02" };
+  return { [kind]: kind === "card" ? card : {} };
+}
+
 export function TokenView(state: SimState, token: SimToken): JsonObject {
   const [documented] = tokensFixture.payment_tokens;
-  const card = { brand: "VISA", last_digits: "1111", expiry: "2031-02" };
   return {
     ...structuredClone(documented),
     id: token.id,
     customer: { id: token.customer },
-    payment_source: token.isCard
-      ? { card }
-      : structuredClone(documented.payment_source),
+    payment_source: sourceOfToken(token),
     links: [link(state, "self", `/v3/vault/payment-tokens/${token.id}`)],
   };
 }

@@ -35,6 +35,11 @@ function declinedBy(refusal: string): string {
   return standIn.saveMethod("customer_0000000002", { refusal });
 }
 
+function refuseNext(on: RegExp, issue: string): void {
+  const body = { name: "UNPROCESSABLE_ENTITY", details: [{ issue }] };
+  standIn.injectFault({ kind: "status", status: 422, body, on });
+}
+
 function capturesMade(payment: string): number {
   return standIn
     .eventsOf(payment)
@@ -68,6 +73,49 @@ describe("[paypal] charging a saved method", () => {
     assert.equal(At(sent, ...credential, "payment_initiator"), "CUSTOMER");
   });
 
+  for (const { kind, offSession, credential } of [
+    {
+      kind: "card",
+      offSession: true,
+      credential: {
+        payment_initiator: "MERCHANT",
+        payment_type: "UNSCHEDULED",
+      },
+    },
+    {
+      kind: "card",
+      offSession: undefined,
+      credential: { payment_initiator: "CUSTOMER", payment_type: "ONE_TIME" },
+    },
+    {
+      kind: "apple_pay",
+      offSession: true,
+      credential: {
+        payment_initiator: "MERCHANT",
+        payment_type: "UNSCHEDULED",
+      },
+    },
+    { kind: "venmo", offSession: true, credential: undefined },
+  ] as const) {
+    it(`charges a saved ${kind} as one, ${offSession ? "off-session" : "with the payer present"}`, async () => {
+      const saved = standIn.saveMethod("customer_0000000003", { kind });
+      const payment = await Charge(saved, { offSession });
+      assert.equal(payment.status, "succeeded");
+      const stored_credential = credential && {
+        ...credential,
+        usage: "SUBSEQUENT",
+      };
+      const sent = standIn.callsTo("POST", CHARGES).pop()?.body;
+      assert.deepEqual(sent, {
+        payment_source: {
+          [kind]: stored_credential
+            ? { vault_id: saved, stored_credential }
+            : { vault_id: saved },
+        },
+      });
+    });
+  }
+
   it("returns a decline as a failed payment that can be read back", async () => {
     const payment = await Charge(declinedBy("INSTRUMENT_DECLINED"));
     assert.equal(payment.status, "failed");
@@ -76,6 +124,18 @@ describe("[paypal] charging a saved method", () => {
     assert.equal(payment.amountCaptured.value, 0);
     assert.deepEqual(await GetPayment(payment.id), payment);
   });
+
+  for (const issue of [
+    "PAYER_ACCOUNT_LOCKED_OR_CLOSED",
+    "PAYER_ACCOUNT_RESTRICTED",
+  ]) {
+    it(`returns ${issue} as a failed payment`, async () => {
+      const payment = await Charge(declinedBy(issue));
+      assert.equal(payment.status, "failed");
+      assert.equal(payment.failure?.code, "declined");
+      assert.equal(payment.failure?.providerCode, issue);
+    });
+  }
 
   it("fails an off-session charge that needs the payer, as nobody can be sent", async () => {
     const payment = await Charge(declinedBy("PAYER_ACTION_REQUIRED"));
@@ -200,6 +260,16 @@ describe("[paypal] capturing", () => {
     assert.equal(payment.amountCaptured.value, 0);
   });
 
+  it("reports an authorization with no capture left as a state error", async () => {
+    const { id } = await authorize();
+    refuseNext(/authorizations.*capture$/, "MAX_CAPTURE_COUNT_EXCEEDED");
+    await assertRefused(
+      CapturePayment(id, key()),
+      "InvalidPaymentStateError",
+      "MAX_CAPTURE_COUNT_EXCEEDED",
+    );
+  });
+
   it("voids an authorization, after which nothing can be captured", async () => {
     const { id } = await authorize();
     assert.equal((await CancelPayment(id, key())).status, "canceled");
@@ -236,6 +306,24 @@ describe("[paypal] refunding", () => {
       RefundPayment({ payment: id }, key()),
       "InvalidPaymentStateError",
       "CAPTURE_FULLY_REFUNDED",
+    );
+  });
+
+  it("refuses to refund a payment whose capture was declined", async () => {
+    standIn.scriptCapture({ status: "DECLINED", reason: "OTHER" });
+    const { id } = await Charge(method);
+    await assertRefused(
+      RefundPayment({ payment: id }, key()),
+      "InvalidPaymentStateError",
+    );
+  });
+
+  it("reports a captured amount already refunded as a state error", async () => {
+    refuseNext(/refund$/, "CAPTURED_AMOUNT_FULLY_REFUNDED");
+    await assertRefused(
+      RefundPayment({ payment: payment.id }, key()),
+      "InvalidPaymentStateError",
+      "CAPTURED_AMOUNT_FULLY_REFUNDED",
     );
   });
 

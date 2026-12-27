@@ -84,7 +84,7 @@ describe("[paypal] saved methods", function () {
   it("lists every method, past PayPal's page of five", async () => {
     const customer = await NewCustomer();
     const saved = Array.from({ length: 12 }, (_, index) =>
-      standIn.saveMethod(customer, { isCard: index === 7 }),
+      standIn.saveMethod(customer, index === 7 ? { kind: "card" } : {}),
     );
     const listed = await ListPaymentMethods(customer);
     assert.deepEqual(
@@ -108,6 +108,17 @@ describe("[paypal] saved methods", function () {
     await assertRefused(GetCustomer(customer), "CustomerNotFoundError");
     await assertRefused(Charge(methods[5]), "CustomerNotFoundError");
     await DeleteCustomer(customer, key());
+  });
+
+  it("deletes every method of a customer, past the 50 PayPal lists", async () => {
+    const customer = await NewCustomer();
+    const methods = Array.from({ length: 53 }, () =>
+      standIn.saveMethod(customer),
+    );
+    await DeleteCustomer(customer, key());
+    for (const method of methods.slice(-3)) {
+      await assertRefused(Charge(method), "CustomerNotFoundError");
+    }
   });
 
   it("knows no customer under an ID shorter than any of PayPal's", async () => {

@@ -164,6 +164,7 @@ export function RefundCapture(
 ): Reply {
   const { order, payment: capture } = findCapture(state, id);
   if (capture.status === "PENDING") throw Unprocessable("PENDING_CAPTURE");
+  if (capture.status === "DECLINED") throw Unprocessable("REFUND_NOT_ALLOWED");
   const left = refundable(order, capture);
   if (left === 0) throw Unprocessable("CAPTURE_FULLY_REFUNDED");
   const customId = TextAt(body, "custom_id");

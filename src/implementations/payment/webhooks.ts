@@ -126,7 +126,10 @@ function paymentEvent(
 /** A declined capture leaves an authorization in place, so the payment says what became of it. */
 const outcomeEvent = paymentEvent(({ status }) => EVENT_BY_STATUS[status]);
 
-/** PayPal delivers out of order, and what has become of the payment since has its own event. */
+/**
+ * PayPal delivers out of order, so a status that has an event of its own is left
+ * to it.
+ */
 function eventWhile(...statuses: PaymentStatus[]): EventReader {
   return paymentEvent(({ status }) =>
     statuses.includes(status) ? EVENT_BY_STATUS[status] : undefined,
@@ -177,7 +180,11 @@ const READERS = {
   "CHECKOUT.ORDER.APPROVED": approvedEvent,
   "CHECKOUT.PAYMENT-APPROVAL.REVERSED": reversedEvent,
   "CUSTOMER.DISPUTE.CREATED": disputeEvent,
-  "PAYMENT.AUTHORIZATION.CREATED": eventWhile("authorized", "pending"),
+  "PAYMENT.AUTHORIZATION.CREATED": eventWhile(
+    "authorized",
+    "failed",
+    "pending",
+  ),
   "PAYMENT.AUTHORIZATION.VOIDED": eventWhile("canceled"),
   "PAYMENT.CAPTURE.COMPLETED": capturedEvent,
   "PAYMENT.CAPTURE.DECLINED": outcomeEvent,

@@ -174,9 +174,12 @@ export class StandIn {
 
   saveMethod(
     customer: string,
-    options: Pick<SimToken, "isCard" | "refusal"> = {},
+    {
+      kind = "paypal",
+      refusal,
+    }: Partial<Pick<SimToken, "kind" | "refusal">> = {},
   ): string {
-    const token = { ...options, id: NewTokenId(), customer };
+    const token = { id: NewTokenId(), customer, kind, refusal };
     this.state.tokens.set(token.id, token);
     return token.id;
   }
@@ -192,6 +195,12 @@ export class StandIn {
   /** PayPal giving up on an approved order nobody captured. */
   reverse(order: string): void {
     ReverseApproval(this.state, order);
+  }
+
+  denyAuthorization(order: string): void {
+    const { authorization } = FindOrder(this.state, order);
+    if (!authorization) throw new Error(`${order} has no authorization`);
+    authorization.status = "DENIED";
   }
 
   scriptCapture(outcome: Outcome): void {

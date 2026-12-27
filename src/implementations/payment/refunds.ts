@@ -9,7 +9,7 @@ import { GetAccount } from "./accounts";
 import { Translating } from "./errors";
 import type { PayPalClient } from "./http";
 import { AssertPaymentId, RequestId } from "./ids";
-import { ToPaymentStatus, ToRefund, UnitOf } from "./mapping";
+import { CAPTURED, ToPaymentStatus, ToRefund, UnitOf } from "./mapping";
 import { ToMoney } from "./money";
 import { ReadOrder } from "./orders";
 import { WriteRefundRecord } from "./record";
@@ -72,10 +72,12 @@ export async function RefundPayment(
   const { client } = GetAccount(provider);
   return Translating({ id: payment, entity: "payment" }, async () => {
     const order = await ReadOrder(client, payment);
-    const [capture] = UnitOf(order).payments?.captures?.slice(-1) ?? [];
+    const capture = UnitOf(order).payments?.captures?.find(({ status }) =>
+      CAPTURED.has(status),
+    );
     if (!capture) {
       throw new InvalidPaymentStateError(
-        `Payment ${payment} has no capture to refund`,
+        `Payment ${payment} has no completed capture to refund`,
         ToPaymentStatus(order),
       );
     }
