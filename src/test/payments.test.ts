@@ -120,6 +120,18 @@ describe("[paypal] charging a saved method", () => {
     assert.deepEqual(await GetPayment(payment.id), payment);
   });
 
+  for (const issue of [
+    "PAYER_ACCOUNT_LOCKED_OR_CLOSED",
+    "PAYER_ACCOUNT_RESTRICTED",
+  ]) {
+    it(`returns ${issue} as a failed payment`, async () => {
+      const payment = await Charge(declinedBy(issue));
+      assert.equal(payment.status, "failed");
+      assert.equal(payment.failure?.code, "declined");
+      assert.equal(payment.failure?.providerCode, issue);
+    });
+  }
+
   it("fails an off-session charge that needs the payer, as nobody can be sent", async () => {
     const payment = await Charge(declinedBy("PAYER_ACTION_REQUIRED"));
     assert.equal(payment.status, "failed");

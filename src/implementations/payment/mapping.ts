@@ -51,6 +51,8 @@ const FAILURE_BY_REFUSAL = {
   INSTRUMENT_DECLINED: "declined",
   MAX_NUMBER_OF_PAYMENT_ATTEMPTS_EXCEEDED: "declined",
   PAYEE_BLOCKED_TRANSACTION: "declined",
+  PAYER_ACCOUNT_LOCKED_OR_CLOSED: "declined",
+  PAYER_ACCOUNT_RESTRICTED: "declined",
   PAYER_ACTION_REQUIRED: "authentication_failed",
   PAYER_CANNOT_PAY: "declined",
   PAYMENT_DENIED: "declined",
