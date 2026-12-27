@@ -174,7 +174,7 @@ export class StandIn {
 
   saveMethod(
     customer: string,
-    options: Pick<SimToken, "isCard" | "refusal"> = {},
+    options: Pick<SimToken, "kind" | "refusal"> = {},
   ): string {
     const token = { ...options, id: NewTokenId(), customer };
     this.state.tokens.set(token.id, token);

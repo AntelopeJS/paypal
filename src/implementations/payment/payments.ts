@@ -8,7 +8,7 @@ import {
 } from "@antelopejs/interface-payment";
 
 import { type Account, AssertCustomer, GetAccount } from "./accounts";
-import { SavedWallet, WalletApproval } from "./approval";
+import { SavedMethod, WalletApproval } from "./approval";
 import { ReadPaymentToken } from "./customers";
 import { Translating } from "./errors";
 import { AssertMethodId, AssertPaymentId, RequestId } from "./ids";
@@ -26,6 +26,7 @@ import {
   IsCapture,
   type PayPalAuthorization,
   type PayPalOrder,
+  type PayPalPaymentToken,
 } from "./resources";
 
 const AUTHORIZATIONS = "/v2/payments/authorizations";
@@ -88,19 +89,19 @@ function openForApproval(
 }
 
 /** PayPal charges a vault token whoever the payment names, so a method of another customer is refused here. */
-async function assertOwned(
+async function readMethod(
   account: Account,
   method: string,
-  customer: string | undefined,
-): Promise<void> {
-  if (!customer) return;
+  customer?: string,
+): Promise<PayPalPaymentToken> {
   const token = await Translating(
     { id: method, entity: "payment method" },
     () => ReadPaymentToken(account.client, method),
   );
-  if (token.customer?.id !== customer) {
+  if (customer && token.customer?.id !== customer) {
     throw new CustomerNotFoundError(method, "payment method");
   }
+  return token;
 }
 
 /**
@@ -114,7 +115,10 @@ async function chargeSaved(
   idempotencyKey: string,
 ): Promise<PayPalOrder> {
   AssertMethodId(method);
-  await assertOwned(account, method, request.customer);
+  const { customer } = request;
+  const owned = customer
+    ? await readMethod(account, method, customer)
+    : undefined;
   const { client } = account;
   const order = await OpenOrder(
     client,
@@ -125,7 +129,8 @@ async function chargeSaved(
     order.status === CREATED &&
     ["pending", "requires_action"].includes(ToPaymentStatus(order));
   if (!isUntouched) return order;
-  return CompleteOrder(client, order, SavedWallet(method, !request.offSession));
+  const token = owned ?? (await readMethod(account, method));
+  return CompleteOrder(client, order, SavedMethod(token, !request.offSession));
 }
 
 export async function CreatePayment(

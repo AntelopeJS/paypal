@@ -68,6 +68,49 @@ describe("[paypal] charging a saved method", () => {
     assert.equal(At(sent, ...credential, "payment_initiator"), "CUSTOMER");
   });
 
+  for (const { kind, offSession, credential } of [
+    {
+      kind: "card",
+      offSession: true,
+      credential: {
+        payment_initiator: "MERCHANT",
+        payment_type: "UNSCHEDULED",
+      },
+    },
+    {
+      kind: "card",
+      offSession: undefined,
+      credential: { payment_initiator: "CUSTOMER", payment_type: "ONE_TIME" },
+    },
+    {
+      kind: "apple_pay",
+      offSession: true,
+      credential: {
+        payment_initiator: "MERCHANT",
+        payment_type: "UNSCHEDULED",
+      },
+    },
+    { kind: "venmo", offSession: true, credential: undefined },
+  ] as const) {
+    it(`charges a saved ${kind} as one, ${offSession ? "off-session" : "with the payer present"}`, async () => {
+      const saved = standIn.saveMethod("customer_0000000003", { kind });
+      const payment = await Charge(saved, { offSession });
+      assert.equal(payment.status, "succeeded");
+      const stored_credential = credential && {
+        ...credential,
+        usage: "SUBSEQUENT",
+      };
+      const sent = standIn.callsTo("POST", CHARGES).pop()?.body;
+      assert.deepEqual(sent, {
+        payment_source: {
+          [kind]: stored_credential
+            ? { vault_id: saved, stored_credential }
+            : { vault_id: saved },
+        },
+      });
+    });
+  }
+
   it("returns a decline as a failed payment that can be read back", async () => {
     const payment = await Charge(declinedBy("INSTRUMENT_DECLINED"));
     assert.equal(payment.status, "failed");

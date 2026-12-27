@@ -1,4 +1,4 @@
-import { type JsonObject, At, TextAt } from "./json";
+import { type JsonObject, At, IsJsonObject, TextAt } from "./json";
 import { ParseMoney } from "./money";
 import { Authorize, Capture } from "./payments";
 import {
@@ -100,10 +100,16 @@ export function PatchOrder(
 }
 
 function chargedToken(state: SimState, body: JsonObject): SimToken | undefined {
-  const id = TextAt(body, "payment_source", "paypal", "vault_id");
-  if (!id) return undefined;
-  const token = state.tokens.get(id);
+  const sources = At(body, "payment_source");
+  if (!IsJsonObject(sources)) return undefined;
+  const [[kind, source]] = Object.entries(sources);
+  const token = state.tokens.get(TextAt(source, "vault_id") ?? "");
   if (!token) throw Unprocessable("TOKEN_ID_NOT_FOUND");
+  if (kind !== (token.kind ?? "paypal")) {
+    throw Unprocessable("MISMATCHED_VAULT_ID_TO_PAYMENT_SOURCE");
+  }
+  const isTyped = TextAt(source, "stored_credential", "payment_type");
+  if (kind === "card" && !isTyped) throw Invalid("MISSING_REQUIRED_PARAMETER");
   return token;
 }
 

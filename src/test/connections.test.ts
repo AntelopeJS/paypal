@@ -58,7 +58,7 @@ describe("[paypal] connections to PayPal", function () {
         for (let index = 0; index < charges; index += 1) await Charge(method);
       };
       await Promise.all(Array.from({ length: workers }, worker));
-      assert.equal(standIn.calls.length - calls, workers * charges * 2);
+      assert.equal(standIn.calls.length - calls, workers * charges * 3);
       const opened = standIn.connections - connections;
       assert.ok(
         opened <= workers * CONNECTIONS_PER_CALLER,
