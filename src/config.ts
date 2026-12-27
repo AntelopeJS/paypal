@@ -1,5 +1,6 @@
 import type { Account } from "./implementations/payment/accounts";
 import { PayPalClient } from "./implementations/payment/http";
+import { LookUp } from "./implementations/payment/lookup";
 
 export type PayPalEnvironment = "production" | "sandbox";
 
@@ -40,11 +41,22 @@ const BASE_URLS = {
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
+function baseUrlOf({
+  baseUrl,
+  environment = "sandbox",
+}: AccountConfig): string {
+  const url = baseUrl || LookUp(BASE_URLS, environment);
+  if (url) return url;
+  throw new Error(
+    `PayPal has no environment "${environment}": use "sandbox" or "production"`,
+  );
+}
+
 export function ToAccount(account: AccountConfig, config: Config): Account {
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   return {
     client: new PayPalClient({
-      baseUrl: account.baseUrl || BASE_URLS[account.environment ?? "sandbox"],
+      baseUrl: baseUrlOf(account),
       clientId: account.clientId,
       clientSecret: account.clientSecret,
       timeoutMs,
