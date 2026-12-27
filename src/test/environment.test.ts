@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { ToAccount } from "../config";
+import { type Config, ToAccount } from "../config";
 import { ResolveEnvironment } from "./environment";
 
 const CREDENTIALS = { clientId: "suite", clientSecret: "suite" };
@@ -45,6 +45,12 @@ describe("[paypal] where an account sends its calls", () => {
       ToAccount(live, live).client.baseUrl,
       "https://api-m.paypal.com",
     );
+  });
+
+  it("refuses an environment it does not know rather than call no host", () => {
+    const config: Config = { ...CREDENTIALS };
+    Reflect.set(config, "environment", "live");
+    assert.throws(() => ToAccount(config, config), /environment "live"/);
   });
 
   it("gives every account the module's timeout", () => {

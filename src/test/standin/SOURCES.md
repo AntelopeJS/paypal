@@ -21,6 +21,7 @@ the stand-in had to choose.
 | 400 for `INVALID_STRING_LENGTH`, `INVALID_PARAMETER_SYNTAX`, `MISSING_REQUIRED_PARAMETER` and `INVALID_PATCH_OPERATION`, and 422 for other issues | The errors page                                                                                                                                                                |
 | An approved order nobody captured in time is canceled, with `CHECKOUT.PAYMENT-APPROVAL.REVERSED`                                                  | [Handle uncaptured payments](https://developer.paypal.com/v5/checkout/uncaptured-payments)                                                                                     |
 | HUF, JPY and TWD take no decimals, every other listed currency takes two, and no other currency is accepted                                       | [Currency codes](https://developer.paypal.com/reference/currency-codes), and `DECIMALS_NOT_SUPPORTED`, `DECIMAL_PRECISION` and `CANNOT_BE_ZERO_OR_NEGATIVE` on the errors page |
+| The languages of PayPal's page, each with its region                                                                                              | [Locale codes](https://developer.paypal.com/api/codes/locale), and `zh-CN` in `checkout_orders_v2.json`, `experience_context.locale`                                           |
 | `CURRENCY_NOT_SUPPORTED`                                                                                                                          | [Troubleshooting Orders API errors](https://developer.paypal.com/api/rest/integration/orders-api/troubleshooting)                                                              |
 
 ## Payments
@@ -41,6 +42,7 @@ the stand-in had to choose.
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | The first setup token of a payer comes with a customer ID PayPal generated | [Save PayPal with the Payment Method Tokens API](https://developer.paypal.com/api/payment-tokens/save-without-purchase/paypal) |
 | A purchase saves the payer's account with `store_in_vault`                 | [Save PayPal with the Orders API](https://developer.paypal.com/api/orders-v2/save-with-purchase/paypal)                        |
+| A customer ID holds 7 characters at least when tokens are listed           | `vault_payment_tokens_v3.json`, parameter `customer_id`                                                                        |
 | Tokens are listed five a page and ten pages at most                        | `vault_payment_tokens_v3.json`, parameters `page_size` and `page`                                                              |
 | A deletion answers 204, and no 404 is documented for it                    | `vault_payment_tokens_v3.json`, `DELETE /v3/vault/payment-tokens/{id}`                                                         |
 

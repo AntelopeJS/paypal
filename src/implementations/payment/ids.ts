@@ -7,7 +7,7 @@ import {
 } from "@antelopejs/interface-payment";
 
 const PAYMENT_ID = /^[A-Z0-9]{1,36}$/;
-const CUSTOMER_ID = /^[0-9a-zA-Z_-]{1,22}$/;
+const CUSTOMER_ID = /^[0-9a-zA-Z_-]{7,22}$/;
 const METHOD_ID = /^[0-9a-zA-Z_-]{1,36}$/;
 const EVENT_ID = /^[0-9a-zA-Z-]{1,50}$/;
 const UUID_PARTS = /^(.{8})(.{4})(.{4})(.{4})(.{12}).*$/;

@@ -55,6 +55,21 @@ describe("[paypal] completing an approved order", () => {
     );
   });
 
+  for (const { locale, sent } of [
+    { locale: "de", sent: "de-DE" },
+    { locale: "nb", sent: "no-NO" },
+    { locale: "pt-BR", sent: "pt-BR" },
+    { locale: "bg", sent: undefined },
+    { locale: "auto", sent: undefined },
+  ] as const) {
+    it(`asks for PayPal's page in ${sent ?? "the payer's own language"} for ${locale}`, async () => {
+      await OpenSession({ locale });
+      const body = standIn.callsTo("POST", /\/orders$/).pop()?.body;
+      const context = ["payment_source", "paypal", "experience_context"];
+      assert.equal(At(body, ...context, "locale"), sent);
+    });
+  }
+
   it("captures a payer who closed the tab, from PayPal's webhook alone", async () => {
     const { id } = await OpenSession();
     standIn.approve(id);
