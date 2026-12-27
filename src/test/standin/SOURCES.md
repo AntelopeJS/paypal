@@ -44,6 +44,7 @@ the stand-in had to choose.
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | The first setup token of a payer comes with a customer ID PayPal generated | [Save PayPal with the Payment Method Tokens API](https://developer.paypal.com/api/payment-tokens/save-without-purchase/paypal) |
 | A purchase saves the payer's account with `store_in_vault`                 | [Save PayPal with the Orders API](https://developer.paypal.com/api/orders-v2/save-with-purchase/paypal)                        |
+| A customer ID holds 7 characters at least when tokens are listed           | `vault_payment_tokens_v3.json`, parameter `customer_id`                                                                        |
 | Tokens are listed five a page and ten pages at most                        | `vault_payment_tokens_v3.json`, parameters `page_size` and `page`                                                              |
 | A deletion answers 204, and no 404 is documented for it                    | `vault_payment_tokens_v3.json`, `DELETE /v3/vault/payment-tokens/{id}`                                                         |
 
