@@ -20,7 +20,11 @@ import type {
   PayPalRefund,
 } from "./resources";
 
-const CAPTURED = new Set(["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]);
+export const CAPTURED = new Set([
+  "COMPLETED",
+  "PARTIALLY_REFUNDED",
+  "REFUNDED",
+]);
 export const VOIDED = "VOIDED";
 const APPROVAL_LINKS = new Set(["approve", "payer-action"]);
 

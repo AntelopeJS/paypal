@@ -294,6 +294,15 @@ describe("[paypal] refunding", () => {
     );
   });
 
+  it("refuses to refund a payment whose capture was declined", async () => {
+    standIn.scriptCapture({ status: "DECLINED", reason: "OTHER" });
+    const { id } = await Charge(method);
+    await assertRefused(
+      RefundPayment({ payment: id }, key()),
+      "InvalidPaymentStateError",
+    );
+  });
+
   it("refunds once for a replayed key, the first answer having been lost", async () => {
     const request = { payment: payment.id, amount: eur(500) };
     const idempotencyKey = key();
