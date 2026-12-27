@@ -194,13 +194,6 @@ export class StandIn {
     ReverseApproval(this.state, order);
   }
 
-  /** PayPal refusing, after its review, an authorization it had created. */
-  denyAuthorization(order: string): void {
-    const { authorization } = FindOrder(this.state, order);
-    if (!authorization) throw new Error(`${order} has no authorization`);
-    authorization.status = "DENIED";
-  }
-
   scriptCapture(outcome: Outcome): void {
     this.state.nextCapture = outcome;
   }
