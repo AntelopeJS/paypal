@@ -1,5 +1,5 @@
 name: "\U0001F41E Bug Report"
-description: Create a report to help us improve Nuxt Content
+description: Create a report to help us improve the PayPal module
 labels: ['pending triage']
 body:
   - type: markdown
@@ -12,7 +12,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before reporting a bug, please make sure that you have read through our [documentation](https://content.nuxt.com/).
+        Before reporting a bug, please make sure that you have read through our [documentation](https://github.com/AntelopeJS/paypal/tree/main/docs).
   - type: textarea
     id: env
     attributes:
