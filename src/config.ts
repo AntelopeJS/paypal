@@ -14,7 +14,10 @@ export interface AccountConfig {
    * takes real money only when it says so.
    */
   environment?: PayPalEnvironment;
-  /** Replaces the environment's API host, for a proxy or a local stand-in. */
+  /**
+   * Replaces the environment's API host, for a proxy or a local stand-in. It may
+   * end in a path, which every call then starts with.
+   */
   baseUrl?: string;
   /** The ID of the webhook registered for this account. Webhooks are refused without it. */
   webhookId?: string;

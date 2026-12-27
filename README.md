@@ -56,7 +56,7 @@ merchant-initiated charge of the saved account. Set its `guaranteedReplayMs` to
 | `clientSecret` | Yes          | The client secret of the same app.                                                                                                                                                        |
 | `environment`  | No           | `sandbox` (default) or `production`. Any other value fails at startup. An account takes real money only when it says so.                                                                  |
 | `webhookId`    | For webhooks | The ID PayPal gave the webhook. Without it, `VerifyWebhook` refuses every delivery.                                                                                                       |
-| `baseUrl`      | No           | Replaces the API host of the environment, for a proxy or a local stand-in.                                                                                                                |
+| `baseUrl`      | No           | Replaces the API host of the environment, for a proxy or a local stand-in. It may end in a path.                                                                                          |
 | `accounts`     | No           | More accounts, keyed by the name callers pass as the interface's trailing `provider` argument. Each takes the fields above. `timeoutMs` is set once, at the top level, for every account. |
 | `timeoutMs`    | No           | How long one HTTP exchange with PayPal may take, in milliseconds. Default `30000` (30 seconds).                                                                                           |
 

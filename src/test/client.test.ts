@@ -31,9 +31,11 @@ describe("[paypal] client, on answers PayPal does not document", () => {
   let baseUrl: string;
   let token = TOKEN;
   let next = TOKEN;
+  const requested: string[] = [];
 
   before(async () => {
     server = createServer((request, response) => {
+      requested.push(request.url ?? "");
       const answer = request.url?.endsWith("/token") ? token : next;
       response.writeHead(answer.status, { Location: "https://forger.example" });
       response.end(answer.body);
@@ -53,19 +55,24 @@ describe("[paypal] client, on answers PayPal does not document", () => {
     });
   });
 
-  async function rejection(answers: { next?: Answer; token?: Answer }) {
-    token = answers.token ?? TOKEN;
-    next = answers.next ?? TOKEN;
-    const client = new PayPalClient({
-      baseUrl,
+  function clientAt(address: string): PayPalClient {
+    return new PayPalClient({
+      baseUrl: address,
       clientId: "suite",
       clientSecret: "suite",
       timeoutMs: 5000,
     });
-    return client.send(READ, IsOrder).then(
-      () => assert.fail("The call must be refused"),
-      (cause: unknown) => cause,
-    );
+  }
+
+  async function rejection(answers: { next?: Answer; token?: Answer }) {
+    token = answers.token ?? TOKEN;
+    next = answers.next ?? TOKEN;
+    return clientAt(baseUrl)
+      .send(READ, IsOrder)
+      .then(
+        () => assert.fail("The call must be refused"),
+        (cause: unknown) => cause,
+      );
   }
 
   for (const { body, what } of [
@@ -93,6 +100,19 @@ describe("[paypal] client, on answers PayPal does not document", () => {
     const cause = await rejection({ next: { status: 302, body: "" } });
     assert.ok(cause instanceof PayPalTransportError);
   });
+
+  for (const path of ["/paypal", "/paypal/"]) {
+    it(`keeps the path of a proxy configured at ${path}`, async () => {
+      token = TOKEN;
+      next = { status: 200, body: '{"id":"1","status":"CREATED"}' };
+      requested.length = 0;
+      await clientAt(`${baseUrl}${path}`).send(READ, IsOrder);
+      assert.deepEqual(requested, [
+        "/paypal/v1/oauth2/token",
+        "/paypal/v2/checkout/orders/1",
+      ]);
+    });
+  }
 
   it("refuses a token answer without a token", async () => {
     const cause = await rejection({ token: { status: 200, body: "{}" } });
