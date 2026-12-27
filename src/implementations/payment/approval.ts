@@ -36,18 +36,18 @@ interface SavedCard {
   stored_credential: TypedCredential;
 }
 
-/** Holds one source, under the kind PayPal knows it by. */
-export interface PaymentSource {
-  apple_pay?: SavedCard;
-  card?: SavedCard;
-  venmo?: { vault_id: string };
-  paypal?: {
-    experience_context?: ExperienceContext;
-    attributes?: WalletAttributes;
-    vault_id?: string;
-    stored_credential?: StoredCredential;
-  };
+interface Wallet {
+  experience_context?: ExperienceContext;
+  attributes?: WalletAttributes;
+  vault_id?: string;
+  stored_credential?: StoredCredential;
 }
+
+export type PaymentSource =
+  | { apple_pay: SavedCard }
+  | { card: SavedCard }
+  | { venmo: { vault_id: string } }
+  | { paypal: Wallet };
 
 /**
  * PayPal documents a five-character BCP 47 code, and falls back to the payer's

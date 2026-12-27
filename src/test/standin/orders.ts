@@ -105,7 +105,7 @@ function chargedToken(state: SimState, body: JsonObject): SimToken | undefined {
   const [[kind, source]] = Object.entries(sources);
   const token = state.tokens.get(TextAt(source, "vault_id") ?? "");
   if (!token) throw Unprocessable("TOKEN_ID_NOT_FOUND");
-  if (kind !== (token.kind ?? "paypal")) {
+  if (kind !== token.kind) {
     throw Unprocessable("MISMATCHED_VAULT_ID_TO_PAYMENT_SOURCE");
   }
   const isTyped = TextAt(source, "stored_credential", "payment_type");
@@ -131,7 +131,7 @@ function assertCompletable(order: SimOrder, action: string): void {
 
 function saveWallet(state: SimState, order: SimOrder): void {
   if (!order.saveFor) return;
-  order.token = { id: NewTokenId(), customer: order.saveFor };
+  order.token = { id: NewTokenId(), customer: order.saveFor, kind: "paypal" };
   state.tokens.set(order.token.id, order.token);
 }
 

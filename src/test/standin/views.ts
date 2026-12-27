@@ -160,7 +160,7 @@ export function OrderView(state: SimState, order: SimOrder): JsonObject {
 
 function sourceOfToken({ kind }: SimToken): JsonObject {
   const [documented] = tokensFixture.payment_tokens;
-  if (!kind) return structuredClone(documented.payment_source);
+  if (kind === "paypal") return structuredClone(documented.payment_source);
   const card = { brand: "VISA", last_digits: "1111", expiry: "2031-02" };
   return { [kind]: kind === "card" ? card : {} };
 }
