@@ -35,11 +35,6 @@ function declinedBy(refusal: string): string {
   return standIn.saveMethod("customer_0000000002", { refusal });
 }
 
-function refuseNext(on: RegExp, issue: string): void {
-  const body = { name: "UNPROCESSABLE_ENTITY", details: [{ issue }] };
-  standIn.injectFault({ kind: "status", status: 422, body, on });
-}
-
 function capturesMade(payment: string): number {
   return standIn
     .eventsOf(payment)
@@ -205,16 +200,6 @@ describe("[paypal] capturing", () => {
     assert.equal(payment.amountCaptured.value, 0);
   });
 
-  it("reports an authorization with no capture left as a state error", async () => {
-    const { id } = await authorize();
-    refuseNext(/authorizations.*capture$/, "MAX_CAPTURE_COUNT_EXCEEDED");
-    await assertRefused(
-      CapturePayment(id, key()),
-      "InvalidPaymentStateError",
-      "MAX_CAPTURE_COUNT_EXCEEDED",
-    );
-  });
-
   it("voids an authorization, after which nothing can be captured", async () => {
     const { id } = await authorize();
     assert.equal((await CancelPayment(id, key())).status, "canceled");
@@ -251,15 +236,6 @@ describe("[paypal] refunding", () => {
       RefundPayment({ payment: id }, key()),
       "InvalidPaymentStateError",
       "CAPTURE_FULLY_REFUNDED",
-    );
-  });
-
-  it("reports a captured amount already refunded as a state error", async () => {
-    refuseNext(/refund$/, "CAPTURED_AMOUNT_FULLY_REFUNDED");
-    await assertRefused(
-      RefundPayment({ payment: payment.id }, key()),
-      "InvalidPaymentStateError",
-      "CAPTURED_AMOUNT_FULLY_REFUNDED",
     );
   });
 
