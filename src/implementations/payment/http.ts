@@ -120,12 +120,16 @@ export class PayPalClient {
     return this.settings.baseUrl;
   }
 
+  private urlOf(path: string): string {
+    return `${this.settings.baseUrl.replace(/\/+$/, "")}${path}`;
+  }
+
   private async exchange(
     path: string,
     init: RequestInit,
   ): Promise<{ status: number; text: string }> {
     try {
-      const response = await fetch(new URL(path, this.settings.baseUrl), {
+      const response = await fetch(this.urlOf(path), {
         ...init,
         redirect: "error",
         signal: AbortSignal.timeout(this.settings.timeoutMs),

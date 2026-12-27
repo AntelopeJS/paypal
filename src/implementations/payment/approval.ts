@@ -1,5 +1,6 @@
 import type { PaymentLocale } from "@antelopejs/interface-payment";
 
+import { LookUp } from "./lookup";
 import type { PayPalPaymentToken } from "./resources";
 
 export interface Approval {
@@ -50,20 +51,47 @@ export type PaymentSource =
   | { paypal: Wallet };
 
 /**
- * PayPal documents a five-character BCP 47 code, and falls back to the payer's
- * own language without one, so only a locale naming its region is sent.
+ * PayPal takes a language with a region, and picks the payer's own language
+ * without one. A locale missing here is one PayPal has no page in.
  */
-const PAYPAL_LOCALE = /^[a-z]{2}-[A-Z]{2}$/;
+const PAYPAL_LOCALES: Partial<Record<PaymentLocale, string>> = {
+  cs: "cs-CZ",
+  da: "da-DK",
+  de: "de-DE",
+  el: "el-GR",
+  en: "en-US",
+  "en-GB": "en-GB",
+  es: "es-ES",
+  fi: "fi-FI",
+  fr: "fr-FR",
+  "fr-CA": "fr-CA",
+  hu: "hu-HU",
+  id: "id-ID",
+  it: "it-IT",
+  ja: "ja-JP",
+  ko: "ko-KR",
+  nb: "no-NO",
+  nl: "nl-NL",
+  pl: "pl-PL",
+  pt: "pt-PT",
+  "pt-BR": "pt-BR",
+  ru: "ru-RU",
+  sk: "sk-SK",
+  sv: "sv-SE",
+  th: "th-TH",
+  zh: "zh-CN",
+  "zh-HK": "zh-HK",
+  "zh-TW": "zh-TW",
+};
 
 export function WalletApproval(approval: Approval): PaymentSource {
-  const locale = approval.locale ?? "";
   return {
     paypal: {
       experience_context: {
         return_url: approval.returnUrl,
         cancel_url: approval.cancelUrl,
         user_action: "PAY_NOW",
-        locale: PAYPAL_LOCALE.test(locale) ? locale : undefined,
+        locale: LookUp(PAYPAL_LOCALES, approval.locale ?? "auto"),
       },
       attributes: approval.saveFor
         ? {

@@ -121,6 +121,14 @@ describe("[paypal] saved methods", function () {
     }
   });
 
+  it("knows no customer under an ID shorter than any of PayPal's", async () => {
+    const before = standIn.calls.length;
+    for (const call of [GetCustomer, ListPaymentMethods]) {
+      await assertRefused(call("abc123"), "CustomerNotFoundError");
+    }
+    assert.equal(standIn.calls.length, before);
+  });
+
   it("refuses to save a method it could not attach to anyone", async () => {
     await assertRefused(
       OpenSession({ savePaymentMethod: true }),
