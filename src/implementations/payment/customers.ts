@@ -1,8 +1,9 @@
-import type {
-  CardDetails,
-  Customer,
-  CustomerRequest,
-  PaymentMethod,
+import {
+  type CardDetails,
+  type Customer,
+  type CustomerRequest,
+  PaymentError,
+  type PaymentMethod,
 } from "@antelopejs/interface-payment";
 
 import {
@@ -25,6 +26,7 @@ const PAYMENT_TOKENS = "/v3/vault/payment-tokens";
 const SETUP_TOKENS = "/v3/vault/setup-tokens";
 const PAGE_SIZE = 5;
 const LAST_PAGE = 10;
+const LIST_LIMIT = PAGE_SIZE * LAST_PAGE;
 const NOT_FOUND = 404;
 const UNKNOWN_TIME = 0;
 /** PayPal requires both URLs, and nobody is ever sent through this setup token. */
@@ -159,9 +161,22 @@ export async function ListPaymentMethods(
   });
 }
 
-async function deleteTokens(account: Account, customer: string) {
-  const tokens = await readTokens(account.client, customer);
-  await Promise.all(tokens.map(({ id }) => deleteToken(account.client, id)));
+/** PayPal lists no more than its last page, so a full list is read again. */
+async function deleteTokens({ client }: Account, customer: string) {
+  const deleted = new Set<string>();
+  let isFull = true;
+  while (isFull) {
+    const tokens = await readTokens(client, customer);
+    const left = tokens.filter(({ id }) => !deleted.has(id));
+    isFull = tokens.length >= LIST_LIMIT;
+    if (isFull && left.length === 0) {
+      throw new PaymentError(
+        `PayPal still lists deleted methods of customer ${customer}, which may hide others`,
+      );
+    }
+    await Promise.all(left.map(({ id }) => deleteToken(client, id)));
+    for (const { id } of left) deleted.add(id);
+  }
 }
 
 /**

@@ -110,6 +110,17 @@ describe("[paypal] saved methods", function () {
     await DeleteCustomer(customer, key());
   });
 
+  it("deletes every method of a customer, past the 50 PayPal lists", async () => {
+    const customer = await NewCustomer();
+    const methods = Array.from({ length: 53 }, () =>
+      standIn.saveMethod(customer),
+    );
+    await DeleteCustomer(customer, key());
+    for (const method of methods.slice(-3)) {
+      await assertRefused(Charge(method), "CustomerNotFoundError");
+    }
+  });
+
   it("refuses to save a method it could not attach to anyone", async () => {
     await assertRefused(
       OpenSession({ savePaymentMethod: true }),
