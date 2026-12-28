@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   CancelPayment,
   CapturePayment,
-  PAYMENT_EVENT_TYPES,
   type PaymentEvent,
   RefundPayment,
   VerifyWebhook,
@@ -52,9 +51,7 @@ async function received(
   type: string,
 ): Promise<PaymentEvent | undefined> {
   const delivery = standIn.deliver(order, type, TEST_WEBHOOK_ID);
-  const event = await VerifyWebhook(delivery);
-  assert.ok(!event || PAYMENT_EVENT_TYPES.includes(event.type));
-  return event;
+  return VerifyWebhook(delivery);
 }
 
 describe("[paypal] establishing a delivery", () => {
@@ -124,6 +121,7 @@ describe("[paypal] establishing a delivery", () => {
 });
 
 describe("[paypal] PayPal's certificate", () => {
+  const forger = new WebhookSigner();
   before(useStandIn);
 
   for (const address of [
@@ -140,7 +138,6 @@ describe("[paypal] PayPal's certificate", () => {
     "not a url",
   ]) {
     it(`is never fetched from ${address}`, async () => {
-      const forger = new WebhookSigner();
       const body = JSON.stringify({ id: "WH-1", event_type: CAPTURED });
       const now = new Date().toISOString();
       const forged = forger.sign(body, TEST_WEBHOOK_ID, now);

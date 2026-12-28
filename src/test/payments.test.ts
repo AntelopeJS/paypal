@@ -40,10 +40,13 @@ function refuseNext(on: RegExp, issue: string): void {
   standIn.injectFault({ kind: "status", status: 422, body, on });
 }
 
-function capturesMade(payment: string): number {
+function ordersOpened(ownReference: string): number {
+  const path = ["purchase_units", "0", "reference_id"];
   return standIn
-    .eventsOf(payment)
-    .filter((event) => event.event_type === "PAYMENT.CAPTURE.COMPLETED").length;
+    .callsTo("POST", /\/orders$/)
+    .filter(
+      ({ body, isReplay }) => !isReplay && At(body, ...path) === ownReference,
+    ).length;
 }
 
 describe("[paypal] charging a saved method", () => {
@@ -162,7 +165,7 @@ describe("[paypal] idempotency", () => {
     const first = await Charge(method, request, idempotencyKey);
     const second = await Charge(method, request, idempotencyKey);
     assert.deepEqual(second, first);
-    assert.equal(capturesMade(first.id), 1);
+    assert.equal(ordersOpened(request.reference), 1);
   });
 
   it("answers a replayed key with the decline it got, without a new attempt", async () => {
@@ -189,7 +192,7 @@ describe("[paypal] idempotency", () => {
       );
       const payment = await Charge(method, request, idempotencyKey);
       assert.equal(payment.status, "succeeded");
-      assert.equal(capturesMade(payment.id), 1);
+      assert.equal(ordersOpened(request.reference), 1);
     });
   }
 

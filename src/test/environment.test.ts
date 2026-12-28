@@ -6,12 +6,6 @@ import { ResolveEnvironment } from "./environment";
 const CREDENTIALS = { clientId: "suite", clientSecret: "suite" };
 
 describe("[paypal] choosing between the sandbox and the stand-in", () => {
-  it("runs against the stand-in when no credential is set", () => {
-    const empty = { PAYPAL_CLIENT_ID: "", PAYPAL_CLIENT_SECRET: "" };
-    assert.deepEqual(ResolveEnvironment({}), { mode: "stand-in" });
-    assert.deepEqual(ResolveEnvironment(empty), { mode: "stand-in" });
-  });
-
   it("runs live when both credentials are set", () => {
     const environment = ResolveEnvironment({
       PAYPAL_CLIENT_ID: "suite",

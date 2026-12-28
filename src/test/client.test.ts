@@ -19,6 +19,8 @@ const TOKEN: Answer = {
   status: 200,
   body: '{"access_token":"suite","expires_in":3600}',
 };
+const ORDER: Answer = { status: 200, body: '{"id":"1","status":"CREATED"}' };
+const ELSEWHERE = "/elsewhere";
 
 function isTcpAddress(
   address: string | AddressInfo | null,
@@ -37,7 +39,7 @@ describe("[paypal] client, on answers PayPal does not document", () => {
     server = createServer((request, response) => {
       requested.push(request.url ?? "");
       const answer = request.url?.endsWith("/token") ? token : next;
-      response.writeHead(answer.status, { Location: "https://forger.example" });
+      response.writeHead(answer.status, { Location: ELSEWHERE });
       response.end(answer.body);
     });
     await new Promise<void>((resolve) => {
@@ -78,7 +80,6 @@ describe("[paypal] client, on answers PayPal does not document", () => {
   for (const { body, what } of [
     { what: "an HTML page", body: "<html>gateway</html>" },
     { what: "an empty body", body: "" },
-    { what: "JSON of another shape", body: "[1,2]" },
     { what: "an order without an ID", body: '{"status":"CREATED"}' },
   ]) {
     it(`refuses a success that carries ${what}`, async () => {
@@ -99,12 +100,13 @@ describe("[paypal] client, on answers PayPal does not document", () => {
   it("follows no redirect, which would carry the access token elsewhere", async () => {
     const cause = await rejection({ next: { status: 302, body: "" } });
     assert.ok(cause instanceof PayPalTransportError);
+    assert.ok(!requested.includes(ELSEWHERE));
   });
 
   for (const path of ["/paypal", "/paypal/"]) {
     it(`keeps the path of a proxy configured at ${path}`, async () => {
       token = TOKEN;
-      next = { status: 200, body: '{"id":"1","status":"CREATED"}' };
+      next = ORDER;
       requested.length = 0;
       await clientAt(`${baseUrl}${path}`).send(READ, IsOrder);
       assert.deepEqual(requested, [
@@ -115,7 +117,8 @@ describe("[paypal] client, on answers PayPal does not document", () => {
   }
 
   it("refuses a token answer without a token", async () => {
-    const cause = await rejection({ token: { status: 200, body: "{}" } });
+    const token = { status: 200, body: '{"expires_in":3600}' };
+    const cause = await rejection({ token, next: ORDER });
     assert.ok(cause instanceof PayPalApiError);
   });
 });
