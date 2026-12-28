@@ -124,6 +124,7 @@ describe("[paypal] establishing a delivery", () => {
 });
 
 describe("[paypal] PayPal's certificate", () => {
+  const forger = new WebhookSigner();
   before(useStandIn);
 
   for (const address of [
@@ -140,7 +141,6 @@ describe("[paypal] PayPal's certificate", () => {
     "not a url",
   ]) {
     it(`is never fetched from ${address}`, async () => {
-      const forger = new WebhookSigner();
       const body = JSON.stringify({ id: "WH-1", event_type: CAPTURED });
       const now = new Date().toISOString();
       const forged = forger.sign(body, TEST_WEBHOOK_ID, now);

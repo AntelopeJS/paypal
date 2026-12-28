@@ -19,7 +19,7 @@ import {
 } from "./support";
 
 const PERIOD = { value: 1900, currency: "EUR" };
-const ANCHOR_DELAY_MS = 2000;
+const ANCHOR_DELAY_MS = 1000;
 const SECOND_MS = 1000;
 
 function wholeSecondsFromNow(ms: number): number {

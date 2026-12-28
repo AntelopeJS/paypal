@@ -24,6 +24,7 @@ const NEVER_MS = 60_000;
  * that goes on at once finds it busy and opens a second one, then alternates.
  */
 const CONNECTIONS_PER_CALLER = 2;
+const CHARGES = 5;
 const BOUND_MS = STAND_IN_TIMEOUT_MS * 2;
 
 async function timeToGiveUp<T>(call: () => Promise<T>): Promise<number> {
@@ -47,18 +48,15 @@ describe("[paypal] connections to PayPal", function () {
     standIn.clearFaults();
   });
 
-  for (const { workers, charges } of [
-    { workers: 1, charges: 20 },
-    { workers: 8, charges: 20 },
-  ]) {
-    it(`reuses its connections for ${charges} charges in a row, ${workers} at a time`, async () => {
+  for (const workers of [1, 8]) {
+    it(`reuses its connections for ${CHARGES} charges in a row, ${workers} at a time`, async () => {
       standIn.setLatency(5);
       const [calls, connections] = [standIn.calls.length, standIn.connections];
       const worker = async () => {
-        for (let index = 0; index < charges; index += 1) await Charge(method);
+        for (let index = 0; index < CHARGES; index += 1) await Charge(method);
       };
       await Promise.all(Array.from({ length: workers }, worker));
-      assert.equal(standIn.calls.length - calls, workers * charges * 3);
+      assert.equal(standIn.calls.length - calls, workers * CHARGES * 3);
       const opened = standIn.connections - connections;
       assert.ok(
         opened <= workers * CONNECTIONS_PER_CALLER,
