@@ -8,7 +8,7 @@ import { AssertCustomer, GetAccount } from "./accounts";
 import { WalletApproval } from "./approval";
 import { Translating } from "./errors";
 import { AssertPaymentId, RequestId } from "./ids";
-import { ApprovalLink, ToEpochMillis, ToPaymentStatus } from "./mapping";
+import { ApprovalLink, ReadTimestamp, ToPaymentStatus } from "./mapping";
 import { LoadOrder, OpenOrder } from "./orders";
 import type { PayPalOrder } from "./resources";
 
@@ -17,15 +17,17 @@ const REQUIRES_ACTION = "requires_action";
 /** PayPal's default; an account manager can extend it. */
 const APPROVAL_WINDOW_MS = 6 * 60 * 60 * 1000;
 
-function toSession(order: PayPalOrder): CheckoutSession {
+/** PayPal may leave out when it created an order, which only the call that opens it can tell. */
+function toSession(order: PayPalOrder, openedAt?: number): CheckoutSession {
   const session: CheckoutSession = {
     id: order.id,
     redirectUrl: ApprovalLink(order.links ?? []) ?? "",
     status: ToPaymentStatus(order),
     payment: order.id,
   };
-  if (session.status === REQUIRES_ACTION) {
-    session.expiresAt = ToEpochMillis(order.create_time) + APPROVAL_WINDOW_MS;
+  const createdAt = ReadTimestamp(order.create_time) ?? openedAt;
+  if (session.status === REQUIRES_ACTION && createdAt !== undefined) {
+    session.expiresAt = createdAt + APPROVAL_WINDOW_MS;
   }
   return session;
 }
@@ -41,6 +43,7 @@ export async function CreateCheckoutSession(
   }
   const account = GetAccount(provider);
   if (customer) AssertCustomer(account, customer);
+  const openedAt = Date.now();
   return Translating({ id: "", entity: ENTITY }, async () =>
     toSession(
       await OpenOrder(
@@ -57,6 +60,7 @@ export async function CreateCheckoutSession(
         },
         RequestId("session", idempotencyKey),
       ),
+      openedAt,
     ),
   );
 }

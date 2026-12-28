@@ -51,8 +51,9 @@ key for 6 hours, and a key replayed later charges again.
   a refund has 127 in base64. More throws `INVALID_STRING_LENGTH`.
 - HUF and TWD take no fraction (`DECIMALS_NOT_SUPPORTED`). PayPal takes no
   three-decimal currency (`CURRENCY_NOT_SUPPORTED`).
-- PayPal sends no webhook for a payer who never approves. Compare `expiresAt`
-  with the clock.
+- PayPal sends no webhook for a payer who never approves. Keep the `expiresAt` of
+  `CreateCheckoutSession` and compare it with the clock: `GetCheckoutSession`
+  leaves it out when PayPal gives no creation time.
 
 ## Webhooks
 

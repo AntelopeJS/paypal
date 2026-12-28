@@ -9,6 +9,7 @@ import {
 
 import { CANCEL_URL, RETURN_URL, TEST_WEBHOOK_ID } from "./constants";
 import type { StandIn } from "./standin";
+import undatedOrder from "./standin/fixtures/order-created.json";
 import { At } from "./standin/json";
 import {
   OpenSession,
@@ -43,6 +44,8 @@ describe("[paypal] completing an approved order", () => {
     assert.match(session.redirectUrl, /^https:\/\/www\.sandbox\.paypal\.com\//);
     const lasts = (session.expiresAt ?? 0) - before;
     assert.ok(Math.abs(lasts - 6 * HOUR_MS) < HOUR_MS / 60);
+    const later = await GetCheckoutSession(session.id);
+    assert.equal(later.expiresAt, session.expiresAt);
     const sent = standIn.callsTo("POST", /\/orders$/).pop()?.body;
     assert.deepEqual(
       At(sent, "payment_source", "paypal", "experience_context"),
@@ -53,6 +56,23 @@ describe("[paypal] completing an approved order", () => {
         locale: "fr-CA",
       },
     );
+  });
+
+  it("does not push the expiry back on a read that gives no creation time", async () => {
+    const undated = {
+      kind: "status",
+      status: 200,
+      body: undatedOrder,
+    } as const;
+    standIn.injectFault({ ...undated, on: /\/orders$/ });
+    const before = Date.now();
+    const { id, expiresAt = 0 } = await OpenSession();
+    assert.ok(Math.abs(expiresAt - before - 6 * HOUR_MS) < HOUR_MS / 60);
+
+    standIn.injectFault({ ...undated, on: new RegExp(`/orders/${id}$`) });
+    const later = await GetCheckoutSession(id);
+    assert.equal(later.status, "requires_action");
+    assert.equal(later.expiresAt, undefined);
   });
 
   for (const { locale, sent } of [

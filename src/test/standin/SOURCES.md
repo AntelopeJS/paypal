@@ -97,6 +97,9 @@ A run on a real account checks these first.
   the module leaves the delivery to be sent again.
 - The status of an order after `CHECKOUT.PAYMENT-APPROVAL.REVERSED`. The page says
   PayPal cancels it, so the stand-in makes it `VOIDED`.
+- Whether reading an order still waiting for its payer gives `create_time`. The
+  specification makes it optional, and PayPal's examples of a
+  `PAYER_ACTION_REQUIRED` order leave it out. The stand-in gives it.
 - A `PATCH` of an order still waiting for its payer. The specification names
   `CREATED` and `APPROVED` orders only. The stand-in accepts it.
 - A `PATCH` of `intent` after a refused capture. The stand-in accepts it.

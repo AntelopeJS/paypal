@@ -79,9 +79,13 @@ export function IsRefusal(issue: string): boolean {
   return LookUp(FAILURE_BY_REFUSAL, issue) !== undefined;
 }
 
+export function ReadTimestamp(timestamp = ""): number | undefined {
+  const time = Date.parse(timestamp);
+  return Number.isNaN(time) ? undefined : time;
+}
+
 export function ToEpochMillis(timestamp: string | undefined): number {
-  const time = timestamp ? Date.parse(timestamp) : Number.NaN;
-  return Number.isNaN(time) ? Date.now() : time;
+  return ReadTimestamp(timestamp) ?? Date.now();
 }
 
 /** This module gives every order exactly one purchase unit. */
