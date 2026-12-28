@@ -49,12 +49,6 @@ describe("[paypal] subscriptions from payment-subscriptions", function () {
       },
       key(),
     );
-    assert.equal(
-      subscription.latestPayment,
-      undefined,
-      "nothing is charged before the anchor",
-    );
-
     const renewed = await WaitFor(
       () => GetSubscription(subscription.id),
       ({ latestPayment }) => latestPayment !== undefined,

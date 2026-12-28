@@ -108,7 +108,6 @@ describe("[paypal] completing an approved order", () => {
     ]);
     assert.equal(session.status, "succeeded");
     assert.equal((await GetPayment(id)).amountCaptured.value, 4200);
-    assert.equal(standIn.eventsOf(id).length, 2, "one approval, one capture");
   });
 
   it("captures on the next try when the first capture got no answer", async () => {

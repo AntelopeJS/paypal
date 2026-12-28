@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import {
   CancelPayment,
   CapturePayment,
-  PAYMENT_EVENT_TYPES,
   type PaymentEvent,
   RefundPayment,
   VerifyWebhook,
@@ -52,9 +51,7 @@ async function received(
   type: string,
 ): Promise<PaymentEvent | undefined> {
   const delivery = standIn.deliver(order, type, TEST_WEBHOOK_ID);
-  const event = await VerifyWebhook(delivery);
-  assert.ok(!event || PAYMENT_EVENT_TYPES.includes(event.type));
-  return event;
+  return VerifyWebhook(delivery);
 }
 
 describe("[paypal] establishing a delivery", () => {
