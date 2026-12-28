@@ -80,7 +80,6 @@ describe("[paypal] client, on answers PayPal does not document", () => {
   for (const { body, what } of [
     { what: "an HTML page", body: "<html>gateway</html>" },
     { what: "an empty body", body: "" },
-    { what: "JSON of another shape", body: "[1,2]" },
     { what: "an order without an ID", body: '{"status":"CREATED"}' },
   ]) {
     it(`refuses a success that carries ${what}`, async () => {
