@@ -38,11 +38,6 @@ type Handler = (
   params: string[],
 ) => Reply;
 
-const HOUR_MS = 60 * 60 * 1000;
-const DAY_MS = 24 * HOUR_MS;
-const ORDER_KEYS_MS = 6 * HOUR_MS;
-const VAULT_KEYS_MS = 3 * HOUR_MS;
-const PAYMENT_KEYS_MS = 45 * DAY_MS;
 const ID = "([^/]+)";
 const ORDERS = "/v2/checkout/orders";
 const PAYMENTS = "/v2/payments";
@@ -60,16 +55,10 @@ export interface Outcome {
 }
 
 function routes(state: SimState): Route[] {
-  const route = (
-    method: string,
-    path: string,
-    handler: Handler,
-    keepsKeysForMs?: number,
-  ): Route => ({
+  const route = (method: string, path: string, handler: Handler): Route => ({
     method,
     pattern: new RegExp(`^${path}$`),
     handler: (request, params) => handler(state, request, params),
-    keepsKeysForMs,
   });
   const byId =
     (handler: (of: SimState, id: string) => Reply): Handler =>
@@ -86,32 +75,17 @@ function routes(state: SimState): Route[] {
   const capture = `${PAYMENTS}/captures/${ID}`;
   const token = `${VAULT}/payment-tokens`;
   return [
-    route("POST", ORDERS, CreateOrder, ORDER_KEYS_MS),
+    route("POST", ORDERS, CreateOrder),
     route("GET", `${ORDERS}/${ID}`, byId(GetOrder)),
     route("PATCH", `${ORDERS}/${ID}`, withBody(PatchOrder)),
-    route("POST", complete, CompleteOrder, ORDER_KEYS_MS),
-    route(
-      "POST",
-      `${authorization}/capture`,
-      withBody(CaptureAuthorization),
-      PAYMENT_KEYS_MS,
-    ),
-    route(
-      "POST",
-      `${authorization}/void`,
-      byId(VoidAuthorization),
-      PAYMENT_KEYS_MS,
-    ),
+    route("POST", complete, CompleteOrder),
+    route("POST", `${authorization}/capture`, withBody(CaptureAuthorization)),
+    route("POST", `${authorization}/void`, byId(VoidAuthorization)),
     route("GET", `${EVENTS}/${ID}`, byId(GetEvent)),
     route("GET", capture, byId(GetCapture)),
-    route(
-      "POST",
-      `${capture}/refund`,
-      withBody(RefundCapture),
-      PAYMENT_KEYS_MS,
-    ),
+    route("POST", `${capture}/refund`, withBody(RefundCapture)),
     route("GET", `${PAYMENTS}/refunds/${ID}`, byId(GetRefund)),
-    route("POST", `${VAULT}/setup-tokens`, CreateSetupToken, VAULT_KEYS_MS),
+    route("POST", `${VAULT}/setup-tokens`, CreateSetupToken),
     route("GET", token, ListTokens),
     route("GET", `${token}/${ID}`, byId(GetToken)),
     route("DELETE", `${token}/${ID}`, byId(DeleteToken)),
@@ -230,10 +204,7 @@ export class StandIn {
   }
 
   publish(event: JsonObject, webhookId: string): WebhookRequest {
-    this.state.events.push({
-      type: TextAt(event, "event_type") ?? "",
-      body: event,
-    });
+    this.state.events.push({ body: event });
     return this.sign(event, webhookId);
   }
 

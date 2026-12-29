@@ -27,13 +27,10 @@ export interface Route {
   method: string;
   pattern: RegExp;
   handler: (request: SimRequest, params: string[]) => Reply;
-  /** How long a `PayPal-Request-Id` is kept for this call. */
-  keepsKeysForMs?: number;
 }
 
 export interface RecordedCall extends SimRequest {
   requestId?: string;
-  status: number;
   isReplay: boolean;
 }
 
@@ -54,11 +51,6 @@ export type Fault = FaultKind & { on?: RegExp };
 export interface SimCredentials {
   clientId: string;
   clientSecret: string;
-}
-
-interface KeptReply {
-  reply: Reply;
-  until: number;
 }
 
 const OK = 200;
@@ -99,7 +91,7 @@ export class SimServer {
   /** How long every answer takes, for a network at some distance. */
   latencyMs = 0;
   private readonly faults: Fault[] = [];
-  private readonly kept = new Map<string, KeptReply>();
+  private readonly kept = new Map<string, Reply>();
   private readonly accessTokens = new Set<string>();
   private issued = 0;
   private server: Server | undefined;
@@ -233,17 +225,13 @@ export class SimServer {
       const match = route.pattern.exec(call.path);
       if (route.method !== call.method || !match) continue;
       const key = `${route.pattern.source} ${requestId}`;
-      const kept = this.kept.get(key);
-      if (requestId && kept && kept.until > Date.now()) {
-        const replay = { ...kept.reply, status: OK };
+      const kept = requestId ? this.kept.get(key) : undefined;
+      if (kept) {
+        const replay = { ...kept, status: OK };
         return this.record(call, requestId, replay, true);
       }
       const reply = this.handle(route, call, match.slice(1));
-      const isKept = requestId && route.keepsKeysForMs && reply.status < 300;
-      if (isKept) {
-        const until = Date.now() + (route.keepsKeysForMs ?? 0);
-        this.kept.set(key, { reply, until });
-      }
+      if (requestId && reply.status < 300) this.kept.set(key, reply);
       return this.record(call, requestId, reply, false);
     }
     return this.record(call, requestId, { status: NOT_FOUND }, false);
@@ -264,7 +252,7 @@ export class SimServer {
     reply: Reply,
     isReplay: boolean,
   ): Reply {
-    const recorded = { ...call, status: reply.status, isReplay };
+    const recorded = { ...call, isReplay };
     this.calls.push(requestId ? { ...recorded, requestId } : recorded);
     return reply;
   }

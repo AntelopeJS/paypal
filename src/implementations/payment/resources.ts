@@ -1,6 +1,7 @@
 import {
   type Guard,
   IsCount,
+  IsObject,
   IsText,
   ListOf,
   ObjectWith,
@@ -79,10 +80,6 @@ export interface PayPalOrder {
   links?: PayPalLink[];
 }
 
-interface PayPalVaultedWallet {
-  email_address?: string;
-}
-
 interface PayPalVaultedCard {
   brand?: string;
   last_digits?: string;
@@ -93,9 +90,9 @@ export interface PayPalPaymentToken {
   id: string;
   customer?: { id?: string };
   payment_source?: {
-    paypal?: PayPalVaultedWallet;
-    venmo?: PayPalVaultedWallet;
-    apple_pay?: PayPalVaultedWallet;
+    paypal?: object;
+    venmo?: object;
+    apple_pay?: object;
     card?: PayPalVaultedCard;
   };
 }
@@ -106,7 +103,6 @@ export interface PayPalPaymentTokens {
 }
 
 interface PayPalSetupToken {
-  id: string;
   customer: { id: string };
 }
 
@@ -209,15 +205,11 @@ export const IsOrder = ObjectWith<PayPalOrder>({
   links: Optional(IsLinks),
 });
 
-const IsVaultedWallet = ObjectWith<PayPalVaultedWallet>({
-  email_address: Optional(IsText),
-});
-
 const IsTokenSource: Guard<NonNullable<PayPalPaymentToken["payment_source"]>> =
   ObjectWith({
-    paypal: Optional(IsVaultedWallet),
-    venmo: Optional(IsVaultedWallet),
-    apple_pay: Optional(IsVaultedWallet),
+    paypal: Optional(IsObject),
+    venmo: Optional(IsObject),
+    apple_pay: Optional(IsObject),
     card: Optional(
       ObjectWith<PayPalVaultedCard>({
         brand: Optional(IsText),
@@ -239,7 +231,6 @@ export const IsPaymentTokens = ObjectWith<PayPalPaymentTokens>({
 });
 
 export const IsSetupToken = ObjectWith<PayPalSetupToken>({
-  id: IsText,
   customer: ObjectWith<{ id: string }>({ id: IsText }),
 });
 

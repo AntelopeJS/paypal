@@ -1,13 +1,6 @@
 {
-  "customer": {
-    "id": "customer_4029352051"
-  },
   "payment_tokens": [
     {
-      "id": "jwgvx42",
-      "customer": {
-        "id": "customer_4029352051"
-      },
       "payment_source": {
         "paypal": {
           "description": "Description for PayPal to be shown to PayPal payer",
@@ -40,41 +33,7 @@
             }
           }
         }
-      },
-      "links": [
-        {
-          "rel": "self",
-          "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens/jwgvx42",
-          "method": "GET",
-          "encType": "application/json"
-        },
-        {
-          "rel": "delete",
-          "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens/jwgvx42",
-          "method": "DELETE",
-          "encType": "application/json"
-        }
-      ]
-    }
-  ],
-  "links": [
-    {
-      "rel": "self",
-      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
-      "method": "GET",
-      "encType": "application/json"
-    },
-    {
-      "rel": "first",
-      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
-      "method": "GET",
-      "encType": "application/json"
-    },
-    {
-      "rel": "last",
-      "href": "https://api-m.sandbox.paypal.com/v3/vault/payment-tokens?customer_id=customer_4029352051&page=1&page_size=5&total_required=false",
-      "method": "GET",
-      "encType": "application/json"
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { type JsonObject, At, TextAt } from "./json";
 import { ParseMoney } from "./money";
-import { Documented, Invalid, NotFound, Unprocessable } from "./problems";
+import { Invalid, NotFound, Unprocessable } from "./problems";
 import type { Reply, SimRequest } from "./server";
 import {
   NewPaymentId,
@@ -18,8 +18,6 @@ import declinedFixture from "./fixtures/event-capture-declined.json";
 import pendingFixture from "./fixtures/event-capture-pending-kyc-incomplete.json";
 import refundedFixture from "./fixtures/event-capture-refunded.json";
 import refundDoneFixture from "./fixtures/event-refund-completed.json";
-import exceededFixture from "./fixtures/refund-422-exceeded.json";
-import voidCapturedFixture from "./fixtures/void-422-captured.json";
 
 const CREATED = 201;
 const OK = 200;
@@ -43,8 +41,7 @@ function announce(
     create_time: state.timestamp(),
     resource,
   };
-  const type = TextAt(sample, "event_type") ?? "";
-  state.events.push({ type, order: order.id, body: event });
+  state.events.push({ order: order.id, body: event });
 }
 
 function newPayment(
@@ -127,7 +124,7 @@ export function VoidAuthorization(state: SimState, id: string): Reply {
     throw Unprocessable("PREVIOUSLY_VOIDED");
   }
   if (authorization.status !== "CREATED") {
-    throw Documented(voidCapturedFixture);
+    throw Unprocessable("PREVIOUSLY_CAPTURED");
   }
   authorization.status = "VOIDED";
   const view = AuthorizationView(state, order, authorization);
@@ -148,7 +145,7 @@ function refundable(order: SimOrder, capture: SimPayment): number {
   return capture.amount.units - refunded;
 }
 
-function settleRefund(state: SimState, order: SimOrder, refund: SimRefund) {
+function settleRefund(order: SimOrder, refund: SimRefund) {
   const capture = order.captures.find(({ id }) => id === refund.capture);
   if (!capture) return;
   if (refund.status === "COMPLETED") {
@@ -173,7 +170,7 @@ export function RefundCapture(
   }
   const asked = At(body, "amount");
   const amount = asked ? ParseMoney(asked) : { ...capture.amount, units: left };
-  if (amount.units > left) throw Documented(exceededFixture);
+  if (amount.units > left) throw Unprocessable("REFUND_AMOUNT_EXCEEDED");
   const outcome = state.nextRefund;
   state.nextRefund = undefined;
   const refund: SimRefund = {
@@ -186,7 +183,7 @@ export function RefundCapture(
     createdAt: state.timestamp(),
   };
   order.refunds.push(refund);
-  settleRefund(state, order, refund);
+  settleRefund(order, refund);
   if (refund.status === "COMPLETED") {
     announce(state, order, refundedFixture, RefundView(state, refund));
   }
@@ -200,7 +197,7 @@ export function SettleRefund(
 ): void {
   const { order, payment: refund } = findRefund(state, id);
   refund.status = status;
-  settleRefund(state, order, refund);
+  settleRefund(order, refund);
   const view = RefundView(state, refund);
   const failed = { ...refundDoneFixture, event_type: "PAYMENT.REFUND.FAILED" };
   const sample = status === "COMPLETED" ? refundDoneFixture : failed;

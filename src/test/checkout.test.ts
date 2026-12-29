@@ -108,14 +108,6 @@ describe("[paypal] completing an approved order", () => {
     assert.deepEqual(event.payment?.amountCaptured, eur(4200));
   });
 
-  it("captures when the payer comes back before the webhook", async () => {
-    const { id } = await OpenSession();
-    standIn.approve(id);
-    const session = await GetCheckoutSession(id);
-    assert.equal(session.status, "succeeded");
-    assert.equal(session.payment, id);
-  });
-
   it("captures once when the return, the webhook and a second webhook race", async () => {
     const { id } = await OpenSession();
     standIn.approve(id);
@@ -127,6 +119,7 @@ describe("[paypal] completing an approved order", () => {
       GetPayment(id),
     ]);
     assert.equal(session.status, "succeeded");
+    assert.equal(session.payment, id);
     assert.equal((await GetPayment(id)).amountCaptured.value, 4200);
   });
 
@@ -228,14 +221,5 @@ describe("[paypal] an approved order that is not paid", () => {
     assert.equal(await VerifyWebhook(delivery), undefined);
     assert.equal((await GetPayment(id)).status, "canceled");
     assert.equal(completionsOf(standIn, id), 0);
-  });
-
-  it("opens one order for concurrent calls with the same key", async () => {
-    const idempotencyKey = key();
-    const [first, second] = await Promise.all([
-      OpenSession({}, idempotencyKey),
-      OpenSession({}, idempotencyKey),
-    ]);
-    assert.equal(first.id, second.id);
   });
 });

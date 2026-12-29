@@ -38,7 +38,6 @@ export interface SimOrder {
   amount: SimMoney;
   referenceId: string;
   customId?: string;
-  description?: string;
   createdAt: string;
   /** Present once the payer is to approve, or a saved method has paid. */
   hasSource: boolean;
@@ -54,7 +53,6 @@ export interface SimOrder {
 }
 
 export interface SimEvent {
-  type: string;
   order?: string;
   body: JsonObject;
 }
@@ -109,7 +107,6 @@ export class SimState {
     return new Date().toISOString();
   }
 
-  /** The order holding the payment `isIt` accepts, with that payment. */
   find<T extends SimPayment>(
     of: (order: SimOrder) => (T | undefined)[],
     id: string,

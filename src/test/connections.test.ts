@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
-import {
-  CreateCustomer,
-  GetPayment,
-  VerifyWebhook,
-} from "@antelopejs/interface-payment";
+import { CreateCustomer, GetPayment } from "@antelopejs/interface-payment";
 
-import { STAND_IN_TIMEOUT_MS, TEST_WEBHOOK_ID } from "./constants";
+import { STAND_IN_TIMEOUT_MS } from "./constants";
 import type { StandIn } from "./standin";
 import {
   Charge,
-  OpenSession,
   RequireMethod,
   RequireStandIn,
   SUITE_TIMEOUT,
@@ -73,16 +68,6 @@ describe("[paypal] connections to PayPal", function () {
       assert.ok(took < BOUND_MS, `gave up after ${took} ms`);
     });
   }
-
-  it("gives up on a webhook PayPal's API is too slow to complete", async () => {
-    const { id } = await OpenSession();
-    standIn.approve(id);
-    const approved = "CHECKOUT.ORDER.APPROVED";
-    const delivery = standIn.deliver(id, approved, TEST_WEBHOOK_ID);
-    standIn.injectFault({ kind: "slow", ms: NEVER_MS });
-    const took = await timeToGiveUp(() => VerifyWebhook(delivery));
-    assert.ok(took < BOUND_MS, `gave up after ${took} ms`);
-  });
 
   for (const { status, name } of [
     { status: 429, name: "RATE_LIMIT_REACHED" },

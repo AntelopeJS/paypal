@@ -1,8 +1,4 @@
 {
-  "id": "4G4976650J0948357",
-  "customer": {
-    "id": "customer_4029352051"
-  },
   "status": "PAYER_ACTION_REQUIRED",
   "payment_source": {
     "paypal": {

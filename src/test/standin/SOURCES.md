@@ -68,13 +68,14 @@ the stand-in had to choose.
 
 ## The fixtures
 
-Every file in `fixtures/` is a copy of one of PayPal's published examples. The
-identifiers in them are PayPal's samples, not those of an account.
+Every file in `fixtures/` keeps the fields of one of PayPal's published examples
+that the stand-in does not build itself. The identifiers in them are PayPal's
+samples, not those of an account.
 
 | Files                                                        | Source                                          |
 | ------------------------------------------------------------ | ----------------------------------------------- |
 | `order.json`, `order-422-*.json`, `authorization.json`       | Examples of `checkout_orders_v2.json`           |
-| `capture.json`, `refund.json`, `refund-422-*`, `void-422-*`  | Examples of `payments_payment_v2.json`          |
+| `capture.json`                                               | Examples of `payments_payment_v2.json`          |
 | `event-authorization-*`, `event-capture-*`, `event-refund-*` | Callback examples of `payments_payment_v2.json` |
 | `event-approval-reversed.json`                               | Handle uncaptured payments                      |
 | `order-created.json`, `order-vaulted.json`                   | Save PayPal with the Orders API                 |

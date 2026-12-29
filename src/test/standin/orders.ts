@@ -2,7 +2,6 @@ import { type JsonObject, At, IsJsonObject, TextAt } from "./json";
 import { ParseMoney } from "./money";
 import { Authorize, Capture } from "./payments";
 import {
-  Documented,
   Invalid,
   NotFound,
   PayerActionRequired,
@@ -18,7 +17,6 @@ import {
 } from "./state";
 import { OrderView } from "./views";
 import reversedFixture from "./fixtures/event-approval-reversed.json";
-import intentFixture from "./fixtures/order-422-intent.json";
 
 const CREATED = 201;
 const OK = 200;
@@ -58,7 +56,6 @@ export function CreateOrder(state: SimState, { body }: SimRequest): Reply {
     referenceId:
       limited(TextAt(unit, "reference_id"), REFERENCE_LIMIT) ?? "default",
     customId: limited(TextAt(unit, "custom_id"), CUSTOM_ID_LIMIT),
-    description: TextAt(unit, "description"),
     createdAt: state.timestamp(),
     hasSource: wallet !== undefined,
     saveFor: isSaving ? customer : undefined,
@@ -116,7 +113,7 @@ function chargedToken(state: SimState, body: JsonObject): SimToken | undefined {
 function assertCompletable(order: SimOrder, action: string): void {
   const isAuthorizing = action === "authorize";
   if ((order.intent === AUTHORIZE) !== isAuthorizing) {
-    throw Documented(intentFixture);
+    throw Unprocessable("ACTION_DOES_NOT_MATCH_INTENT");
   }
   if (order.status === "COMPLETED") {
     throw Unprocessable(
@@ -155,7 +152,6 @@ export function CompleteOrder(
   if (refusal) throw Unprocessable(refusal);
   order.status = "COMPLETED";
   order.hasSource = true;
-  order.token = token;
   saveWallet(state, order);
   if (action === "authorize") Authorize(state, order);
   else Capture(state, order, order.amount);
@@ -171,7 +167,6 @@ export function ApproveOrder(
   order.status = "APPROVED";
   order.refusal = refusal;
   state.events.push({
-    type: ORDER_APPROVED,
     order: id,
     body: {
       id: `WH-${NewPaymentId()}`,
@@ -190,13 +185,12 @@ export function ReverseApproval(state: SimState, id: string): void {
   const order = FindOrder(state, id);
   order.status = "VOIDED";
   state.events.push({
-    type: reversedFixture.event_type,
     order: id,
     body: {
       ...structuredClone(reversedFixture),
       id: `WH-${NewPaymentId()}`,
       create_time: state.timestamp(),
-      resource: { ...structuredClone(reversedFixture.resource), order_id: id },
+      resource: { order_id: id },
     },
   });
 }

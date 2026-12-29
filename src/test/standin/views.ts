@@ -10,11 +10,9 @@ import type {
 } from "./state";
 import authorizationFixture from "./fixtures/authorization.json";
 import captureFixture from "./fixtures/capture.json";
-import orderCreatedFixture from "./fixtures/order-created.json";
 import orderVaultedFixture from "./fixtures/order-vaulted.json";
 import orderFixture from "./fixtures/order.json";
 import tokensFixture from "./fixtures/payment-tokens.json";
-import refundFixture from "./fixtures/refund.json";
 
 const AWAITING_PAYER = new Set(["CREATED", "PAYER_ACTION_REQUIRED"]);
 const PAYMENTS = "/v2/payments";
@@ -39,7 +37,6 @@ function common(payment: SimPayment): JsonObject {
     status_details: payment.reason ? { reason: payment.reason } : undefined,
     amount: MoneyView(payment.amount),
     custom_id: payment.customId,
-    invoice_id: undefined,
     create_time: payment.createdAt,
     update_time: payment.createdAt,
   };
@@ -72,7 +69,6 @@ export function CaptureView(
   return {
     ...structuredClone(captureFixture),
     ...common(capture),
-    seller_receivable_breakdown: undefined,
     supplementary_data: related(order),
     links: [
       link(state, "self", `${PAYMENTS}/captures/${capture.id}`),
@@ -84,10 +80,7 @@ export function CaptureView(
 
 export function RefundView(state: SimState, refund: SimRefund): JsonObject {
   return {
-    ...structuredClone(refundFixture),
     ...common(refund),
-    note: undefined,
-    seller_payable_breakdown: undefined,
     links: [
       link(state, "self", `${PAYMENTS}/refunds/${refund.id}`),
       link(state, "up", `${PAYMENTS}/captures/${refund.capture}`),
@@ -132,9 +125,7 @@ function paymentsView(
 /** `return=representation`: the documented order, with what the request and the payer decided. */
 export function OrderView(state: SimState, order: SimOrder): JsonObject {
   const isAwaiting = AWAITING_PAYER.has(order.status);
-  const base = isAwaiting ? orderCreatedFixture : orderFixture;
-  return {
-    ...structuredClone(base),
+  const view: JsonObject = {
     id: order.id,
     intent: order.intent,
     status: order.status,
@@ -144,7 +135,6 @@ export function OrderView(state: SimState, order: SimOrder): JsonObject {
       {
         reference_id: order.referenceId,
         custom_id: order.customId,
-        description: order.description,
         amount: MoneyView(order.amount),
         payments: paymentsView(state, order),
       },
@@ -156,6 +146,7 @@ export function OrderView(state: SimState, order: SimOrder): JsonObject {
         : []),
     ],
   };
+  return isAwaiting ? view : { ...structuredClone(orderFixture), ...view };
 }
 
 function sourceOfToken({ kind }: SimToken): JsonObject {
@@ -166,9 +157,7 @@ function sourceOfToken({ kind }: SimToken): JsonObject {
 }
 
 export function TokenView(state: SimState, token: SimToken): JsonObject {
-  const [documented] = tokensFixture.payment_tokens;
   return {
-    ...structuredClone(documented),
     id: token.id,
     customer: { id: token.customer },
     payment_source: sourceOfToken(token),
