@@ -96,16 +96,11 @@ export async function WaitFor<T>(
   return value;
 }
 
-export async function assertRetryable(
+export function assertRetryable(
   call: Promise<unknown>,
   providerCode: string,
 ): Promise<void> {
-  await assert.rejects(call, (cause: unknown) => {
-    assert.ok(IsPaymentError(cause));
-    assert.equal(cause.name, "PaymentError", cause.message);
-    assert.equal(cause.providerCode, providerCode);
-    return true;
-  });
+  return assertRefused(call, "PaymentError", providerCode);
 }
 
 export async function assertRefused(

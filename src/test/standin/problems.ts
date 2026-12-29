@@ -1,4 +1,4 @@
-import { type JsonObject, IsJsonObject } from "./json";
+import type { JsonObject } from "./json";
 import { SimError } from "./state";
 import deniedFixture from "./fixtures/order-422-denied.json";
 import payerActionFixture from "./fixtures/order-422-payer-action.json";
@@ -46,9 +46,4 @@ export function NotFound(): SimError {
     debug_id: "stand-in",
     details: [{ issue: "INVALID_RESOURCE_ID" }],
   });
-}
-
-export function Documented(fixture: JsonObject): SimError {
-  const body = structuredClone(fixture);
-  return new SimError(UNPROCESSABLE, IsJsonObject(body) ? body : {});
 }

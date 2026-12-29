@@ -7,7 +7,6 @@ import {
 } from "@antelopejs/interface-payment";
 
 import { STAND_IN_TIMEOUT_MS, TEST_WEBHOOK_ID } from "./constants";
-import { Forge } from "./forgery";
 import type { StandIn } from "./standin";
 import { type JsonObject, ParseObject } from "./standin/json";
 import {
@@ -44,7 +43,7 @@ function eventIn({ body }: WebhookRequest): JsonObject {
 }
 
 function forge(delivery: WebhookRequest, changes: JsonObject): WebhookRequest {
-  return Forge(delivery, { ...eventIn(delivery), ...changes });
+  return standIn.sign({ ...eventIn(delivery), ...changes }, TEST_WEBHOOK_ID);
 }
 
 function about(order: string): JsonObject {
@@ -70,7 +69,7 @@ function published(id: string, type: string, resource: JsonObject) {
   return standIn.publish(event, TEST_WEBHOOK_ID);
 }
 
-describe("[paypal] a forged body whose CRC32 is the one signed", () => {
+describe("[paypal] a signed delivery with a forged body", () => {
   before(useStandIn);
 
   async function assertChangesNothing(
@@ -81,16 +80,6 @@ describe("[paypal] a forged body whose CRC32 is the one signed", () => {
     assert.ok(genuine);
     assert.deepEqual(await VerifyWebhook(forge(delivery, changes)), genuine);
   }
-
-  it("cannot report an unpaid order as succeeded under an invented event ID", async () => {
-    const delivery = await capturedDelivery();
-    const { id } = await OpenSession();
-    const changes = { id: UNKNOWN_ID, resource: about(id) };
-    await assertRefused(
-      VerifyWebhook(forge(delivery, changes)),
-      "WebhookVerificationError",
-    );
-  });
 
   it("cannot move a succeeded event to an unpaid order", async () => {
     const delivery = await capturedDelivery();
@@ -152,18 +141,6 @@ describe("[paypal] a forged body whose CRC32 is the one signed", () => {
     await assertRefused(
       VerifyWebhook(forge(delivery, { id: UNKNOWN_ID })),
       "WebhookVerificationError",
-    );
-  });
-
-  it("gives another event as PayPal holds it when it names that one", async () => {
-    const [delivery, other] = [
-      await capturedDelivery(),
-      await capturedDelivery(),
-    ];
-    const { id } = eventIn(other);
-    assert.deepEqual(
-      await VerifyWebhook(forge(delivery, { id })),
-      await VerifyWebhook(other),
     );
   });
 

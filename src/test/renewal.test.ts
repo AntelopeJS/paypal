@@ -61,12 +61,23 @@ describe("[paypal] subscriptions from payment-subscriptions", function () {
     assert.equal(charge.paymentMethod, method.id);
     assert.equal(charge.metadata?.[SUBSCRIPTION_METADATA_KEY], subscription.id);
 
-    const captures = new RegExp(`/${charge.id}/capture$`);
-    const [sent, ...more] = standIn.callsTo("POST", captures);
+    const [sent, ...more] = standIn
+      .callsTo("POST", /\/orders\/[^/]+\/capture$/)
+      .filter(
+        ({ body }) =>
+          At(body, "payment_source", "paypal", "vault_id") === method.id,
+      );
     assert.equal(more.length, 0, "one period, one charge");
-    assert.deepEqual(At(sent.body, "payment_source", "paypal"), {
-      vault_id: method.id,
-      stored_credential: { payment_initiator: "MERCHANT", usage: "SUBSEQUENT" },
+    assert.deepEqual(sent.body, {
+      payment_source: {
+        paypal: {
+          vault_id: method.id,
+          stored_credential: {
+            payment_initiator: "MERCHANT",
+            usage: "SUBSEQUENT",
+          },
+        },
+      },
     });
   });
 });

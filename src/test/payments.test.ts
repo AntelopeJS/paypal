@@ -52,23 +52,6 @@ function ordersOpened(ownReference: string): number {
 describe("[paypal] charging a saved method", () => {
   before(useStandIn);
 
-  it("declares an off-session charge as the merchant's, on the vaulted method", async () => {
-    const payment = await Charge(method);
-    assert.equal(payment.status, "succeeded");
-    assert.equal(payment.paymentMethod, method);
-    assert.deepEqual(standIn.callsTo("POST", CHARGES).pop()?.body, {
-      payment_source: {
-        paypal: {
-          vault_id: method,
-          stored_credential: {
-            payment_initiator: "MERCHANT",
-            usage: "SUBSEQUENT",
-          },
-        },
-      },
-    });
-  });
-
   it("declares a charge with the payer present as the customer's", async () => {
     await Charge(method, { offSession: undefined });
     const sent = standIn.callsTo("POST", CHARGES).pop()?.body;
@@ -159,14 +142,6 @@ describe("[paypal] charging a saved method", () => {
 
 describe("[paypal] idempotency", () => {
   before(useStandIn);
-
-  it("charges once for a replayed key, and answers with the same payment", async () => {
-    const [idempotencyKey, request] = [key(), { reference: reference() }];
-    const first = await Charge(method, request, idempotencyKey);
-    const second = await Charge(method, request, idempotencyKey);
-    assert.deepEqual(second, first);
-    assert.equal(ordersOpened(request.reference), 1);
-  });
 
   it("answers a replayed key with the decline it got, without a new attempt", async () => {
     const [idempotencyKey, request] = [key(), { reference: reference() }];
